@@ -1,15 +1,15 @@
-package com.closepf.comms.plan;
+package com.closepf.comms.strategy;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * All the strategies of one process, and the way to find the one that fits a candidate.
+ * All the strategies of one process, and the way to find the one that applies to a candidate.
  *
  * <p>Two rules, checked when the book is built, make the choice unambiguous without any ranking:
- * every strategy tests the same attributes (for example always {@code context} and {@code scenario}), and no two
- * strategies test the same values. Then at most one strategy can fit any candidate.
+ * every strategy's criteria test the same attributes (for example always {@code context} and {@code scenario}), and no two
+ * strategies have the same values. Then at most one strategy can fit any candidate.
  */
 public record StrategyBook(List<Strategy> strategies) {
 
@@ -20,15 +20,15 @@ public record StrategyBook(List<Strategy> strategies) {
         }
         requireUniqueNames(strategies);
         requireSameAttributes(strategies);
-        requireDistinctMatches(strategies);
+        requireDistinctCriteria(strategies);
     }
 
-    /** The strategy this candidate fits. A candidate that fits none is refused, so it can be reported. */
+    /** The strategy whose criteria this candidate meets. A candidate that meets none of the criteria is refused, so it can be reported. */
     public Strategy select(Map<String, String> attributes) {
         return strategies.stream()
-                .filter(strategy -> strategy.match().fits(attributes))
+                .filter(strategy -> strategy.criteria().isMetBy(attributes))
                 .findFirst()
-                .orElseThrow(() -> new NoMatchingStrategyException(attributes));
+                .orElseThrow(() -> new NoApplicableStrategyException(attributes));
     }
 
     private static void requireUniqueNames(List<Strategy> strategies) {
@@ -39,19 +39,19 @@ public record StrategyBook(List<Strategy> strategies) {
     }
 
     private static void requireSameAttributes(List<Strategy> strategies) {
-        Set<String> expected = strategies.getFirst().match().conditions().keySet();
+        Set<String> expected = strategies.getFirst().criteria().conditions().keySet();
         strategies.stream()
-                .filter(s -> !s.match().conditions().keySet().equals(expected))
+                .filter(s -> !s.criteria().conditions().keySet().equals(expected))
                 .findFirst()
                 .ifPresent(s -> {
                     throw new IllegalArgumentException("Strategy '" + s.name() + "' tests "
-                            + s.match().conditions().keySet() + " but the others test " + expected);
+                            + s.criteria().conditions().keySet() + " but the others test " + expected);
                 });
     }
 
-    private static void requireDistinctMatches(List<Strategy> strategies) {
-        if (strategies.stream().map(Strategy::match).distinct().count() != strategies.size()) {
-            throw new IllegalArgumentException("Two strategies have the same match");
+    private static void requireDistinctCriteria(List<Strategy> strategies) {
+        if (strategies.stream().map(Strategy::criteria).distinct().count() != strategies.size()) {
+            throw new IllegalArgumentException("Two strategies have the same criteria");
         }
     }
 }

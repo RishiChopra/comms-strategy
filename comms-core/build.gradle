@@ -1,0 +1,1 @@
+// The domain. Deliberately has NO dependencies: no Spring, no JDBC, nothing. Keep it that way.

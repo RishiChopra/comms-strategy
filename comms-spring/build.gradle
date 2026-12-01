@@ -1,0 +1,4 @@
+// Spring Boot adapters: YAML binding, Oracle/JDBC, auto-configuration. Depends on the core, never the reverse.
+dependencies {
+    api project(':comms-core')
+}

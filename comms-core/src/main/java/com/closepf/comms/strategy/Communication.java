@@ -1,4 +1,4 @@
-package com.closepf.comms.plan;
+package com.closepf.comms.strategy;
 
 /** One communication in a sequence, as written in configuration: "on day 30, send this letter". */
 public record Communication(String code, Channel channel, int day, String template) {
