@@ -1,35 +1,46 @@
 package com.closepf.comms.plan;
 
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
- * The ordered steps of one communication sequence, such as letters on day 30, 60 and 90.
- * Its one job is to turn an anchor date (the unpaid date, the loan cancelled date) into dated steps.
+ * The ordered communications of one sequence, such as letters on day 30, 60 and 90.
+ * Its one job is to turn an anchor date (the unpaid date, the loan cancelled date) into dated communications.
  */
-public record Sequence(List<Step> steps) {
+public record Sequence(List<Communication> communications) {
 
     public Sequence {
-        steps = List.copyOf(steps);
-        if (steps.isEmpty()) {
-            throw new IllegalArgumentException("A sequence needs at least one step");
+        communications = List.copyOf(communications);
+        if (communications.isEmpty()) {
+            throw new IllegalArgumentException("A sequence needs at least one communication");
         }
-        var codes = new HashSet<String>();
-        int previousDay = -1;
-        for (Step step : steps) {
-            if (!codes.add(step.code())) {
-                throw new IllegalArgumentException("Step code used twice: " + step.code());
-            }
-            if (step.day() <= previousDay) {
-                throw new IllegalArgumentException("Step " + step.code() + " must come on a later day than the step before it");
-            }
-            previousDay = step.day();
+        requireUniqueCodes(communications);
+        requireIncreasingDays(communications);
+    }
+
+    /** Each communication falls {@code day} calendar days after the anchor. */
+    public List<ScheduledCommunication> plan(LocalDate anchor) {
+        return communications.stream()
+                .map(c -> new ScheduledCommunication(c, anchor.plusDays(c.day())))
+                .toList();
+    }
+
+    private static void requireUniqueCodes(List<Communication> communications) {
+        List<String> codes = communications.stream().map(Communication::code).toList();
+        if (codes.stream().distinct().count() != codes.size()) {
+            throw new IllegalArgumentException("Communication codes must be unique: " + codes);
         }
     }
 
-    /** Each step falls {@code day} calendar days after the anchor. */
-    public List<PlannedStep> plan(LocalDate anchor) {
-        return steps.stream().map(step -> new PlannedStep(step, anchor.plusDays(step.day()))).toList();
+    /** Each communication must fall on a later day than the one before it. */
+    private static void requireIncreasingDays(List<Communication> communications) {
+        IntStream.range(1, communications.size())
+                .filter(i -> communications.get(i).day() <= communications.get(i - 1).day())
+                .findFirst()
+                .ifPresent(i -> {
+                    throw new IllegalArgumentException("Communication " + communications.get(i).code()
+                            + " must come on a later day than " + communications.get(i - 1).code());
+                });
     }
 }

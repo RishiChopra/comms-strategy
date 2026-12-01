@@ -1,0 +1,20 @@
+package com.closepf.comms.plan;
+
+/** One communication in a sequence, as written in configuration: "on day 30, send this letter". */
+public record Communication(String code, Channel channel, int day, String template) {
+
+    public Communication {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("A communication needs a code");
+        }
+        if (channel == null) {
+            throw new IllegalArgumentException("Communication " + code + " needs a channel");
+        }
+        if (day < 0) {
+            throw new IllegalArgumentException("Communication " + code + " has a negative day: " + day);
+        }
+        if (template == null || template.isBlank()) {
+            throw new IllegalArgumentException("Communication " + code + " needs a template");
+        }
+    }
+}
