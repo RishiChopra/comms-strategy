@@ -1,6 +1,7 @@
 package com.closepf.comms.eligibility;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.plan.Candidate;
@@ -10,6 +11,7 @@ import com.closepf.comms.plan.Planner;
 import com.closepf.comms.strategy.Channel;
 import com.closepf.comms.strategy.Communication;
 import com.closepf.comms.strategy.Criteria;
+import com.closepf.comms.strategy.ScheduledCommunication;
 import com.closepf.comms.strategy.Sequence;
 import com.closepf.comms.strategy.Strategy;
 import com.closepf.comms.strategy.StrategyBook;
@@ -25,16 +27,31 @@ class EligibilityRunTest {
 
     private static final LocalDate ANCHOR = LocalDate.of(2026, 12, 1);
 
+    private static final Communication REP_1 = new Communication("REP-1", Channel.LETTER, 3, "T1");
+    private static final Communication REP_2 = new Communication("REP-2", Channel.LETTER, 10, "T2");
+
     private final Planner planner = new Planner(new StrategyBook(List.of(
             new Strategy("representation",
                     new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
-                    new Sequence(List.of(
-                            new Communication("REP-1", Channel.LETTER, 3, "T1"),
-                            new Communication("REP-2", Channel.LETTER, 10, "T2")))))));
+                    new Sequence(List.of(REP_1, REP_2))))));
+
+    private static LoanReference loan(String loanNumber) {
+        return new LoanReference(loanNumber, "01");
+    }
 
     private static Candidate candidate(String loanNumber, String scenario) {
-        return new Candidate(new LoanReference(loanNumber, "01"), ANCHOR, "AUTOMATED_UNPAIDS",
-                Map.of("context", "PL", "scenario", scenario));
+        return new Candidate(loan(loanNumber), ANCHOR, "AUTOMATED_UNPAIDS", Map.of("context", "PL", "scenario", scenario));
+    }
+
+    /** The two entries a representation candidate is planned with. */
+    private static List<PlannedEntry> representationEntries(String loanNumber) {
+        return List.of(
+                new PlannedEntry(loan(loanNumber), "representation", new ScheduledCommunication(REP_1, LocalDate.of(2026, 12, 4))),
+                new PlannedEntry(loan(loanNumber), "representation", new ScheduledCommunication(REP_2, LocalDate.of(2026, 12, 11))));
+    }
+
+    private static List<PlannedEntry> concat(List<PlannedEntry> first, List<PlannedEntry> second) {
+        return Stream.concat(first.stream(), second.stream()).toList();
     }
 
     private EligibilityReport run(Candidate... candidates) {
@@ -53,9 +70,8 @@ class EligibilityRunTest {
     void plansEveryCommunicationOfEveryCandidate() {
         var report = run(candidate("1001", "REPRESENTATION"), candidate("1002", "REPRESENTATION"));
 
-        assertEquals(List.of("1001", "1001", "1002", "1002"),
-                report.planned().stream().map(e -> e.loan().loanNumber()).toList());
-        assertTrue(report.withoutStrategy().isEmpty());
+        assertEquals(new EligibilityReport(
+                concat(representationEntries("1001"), representationEntries("1002")), List.of(), List.of()), report);
     }
 
     @Test
@@ -64,17 +80,13 @@ class EligibilityRunTest {
 
         var report = run(candidate("1001", "REPRESENTATION"), unknown, candidate("1003", "REPRESENTATION"));
 
-        assertEquals(List.of(unknown), report.withoutStrategy());
-        assertEquals(List.of("1001", "1001", "1003", "1003"),
-                report.planned().stream().map(PlannedEntry::loan).map(LoanReference::loanNumber).toList());
+        assertEquals(new EligibilityReport(
+                concat(representationEntries("1001"), representationEntries("1003")), List.of(), List.of(unknown)), report);
     }
 
     @Test
     void anEmptySourcePlansNothing() {
-        var report = run();
-
-        assertTrue(report.planned().isEmpty());
-        assertTrue(report.withoutStrategy().isEmpty());
+        assertEquals(new EligibilityReport(List.of(), List.of(), List.of()), run());
     }
 
     @Test
@@ -88,13 +100,13 @@ class EligibilityRunTest {
     }
 
     @Test
-    void aCandidateThatARuleRefusesIsSkippedWithTheReasonAndNothingIsPlanned() {
+    void aCandidateThatARuleRefusesIsSkippedWithTheReasonAndNothingIsPlannedForIt() {
         var refused = candidate("1002", "REPRESENTATION");
 
         var report = run(List.of(skipLoan("1002", "claim received")), candidate("1001", "REPRESENTATION"), refused);
 
-        assertEquals(List.of(new SkippedCandidate(refused, "claim received")), report.skipped());
-        assertEquals(List.of("1001", "1001"), report.planned().stream().map(e -> e.loan().loanNumber()).toList());
+        assertEquals(new EligibilityReport(
+                representationEntries("1001"), List.of(new SkippedCandidate(refused, "claim received")), List.of()), report);
     }
 
     @Test
@@ -104,19 +116,19 @@ class EligibilityRunTest {
             asked.set(true);
             return Optional.of("second reason");
         };
+        var refused = candidate("1001", "REPRESENTATION");
 
-        var report = run(List.of(skipLoan("1001", "first reason"), second), candidate("1001", "REPRESENTATION"));
+        var report = run(List.of(skipLoan("1001", "first reason"), second), refused);
 
-        assertEquals("first reason", report.skipped().get(0).reason());
-        assertTrue(!asked.get());
+        assertEquals(new EligibilityReport(List.of(), List.of(new SkippedCandidate(refused, "first reason")), List.of()), report);
+        assertFalse(asked.get());
     }
 
     @Test
     void aCandidateEveryRulePassesIsPlanned() {
         var report = run(List.of(skipLoan("9999", "never matches")), candidate("1001", "REPRESENTATION"));
 
-        assertTrue(report.skipped().isEmpty());
-        assertEquals(2, report.planned().size());
+        assertEquals(new EligibilityReport(representationEntries("1001"), List.of(), List.of()), report);
     }
 
     @Test
@@ -126,11 +138,11 @@ class EligibilityRunTest {
             asked.set(true);
             return Optional.of("refused");
         };
+        var unknown = candidate("1001", "NO_DD_MANDATE");
 
-        var report = run(List.of(rule), candidate("1001", "NO_DD_MANDATE"));
+        var report = run(List.of(rule), unknown);
 
-        assertEquals(1, report.withoutStrategy().size());
-        assertTrue(report.skipped().isEmpty());
-        assertTrue(!asked.get());
+        assertEquals(new EligibilityReport(List.of(), List.of(), List.of(unknown)), report);
+        assertFalse(asked.get());
     }
 }

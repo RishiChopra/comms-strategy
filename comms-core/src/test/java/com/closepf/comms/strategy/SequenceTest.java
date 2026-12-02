@@ -20,17 +20,18 @@ class SequenceTest {
 
         var scheduled = sequence.plan(LocalDate.of(2027, 1, 4));
 
-        assertEquals(LocalDate.of(2027, 2, 3), scheduled.get(0).dueDate());
-        assertEquals(LocalDate.of(2027, 3, 5), scheduled.get(1).dueDate());
-        assertEquals(LocalDate.of(2027, 4, 4), scheduled.get(2).dueDate());
+        assertEquals(List.of(
+                new ScheduledCommunication(DAY_30, LocalDate.of(2027, 2, 3)),
+                new ScheduledCommunication(DAY_60, LocalDate.of(2027, 3, 5)),
+                new ScheduledCommunication(DAY_90, LocalDate.of(2027, 4, 4))), scheduled);
     }
 
     @Test
     void theDatesFollowTheAnchorNotTheDayTheJobRuns() {
         var sequence = new Sequence(List.of(DAY_30));
 
-        assertEquals(LocalDate.of(2027, 2, 3), sequence.plan(LocalDate.of(2027, 1, 4)).getFirst().dueDate());
-        assertEquals(LocalDate.of(2027, 2, 10), sequence.plan(LocalDate.of(2027, 1, 11)).getFirst().dueDate());
+        assertEquals(List.of(new ScheduledCommunication(DAY_30, LocalDate.of(2027, 2, 3))), sequence.plan(LocalDate.of(2027, 1, 4)));
+        assertEquals(List.of(new ScheduledCommunication(DAY_30, LocalDate.of(2027, 2, 10))), sequence.plan(LocalDate.of(2027, 1, 11)));
     }
 
     @Test

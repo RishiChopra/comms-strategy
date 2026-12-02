@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.strategy.Channel;
+import com.closepf.comms.strategy.Communication;
+import com.closepf.comms.strategy.Criteria;
+import com.closepf.comms.strategy.Sequence;
+import com.closepf.comms.strategy.Strategy;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -27,8 +31,11 @@ class StrategyBooksTest {
 
         var selected = book.select(Map.of("context", "PL", "scenario", "REPRESENTATION"));
 
-        assertEquals("pl-representation", selected.name());
-        assertEquals(List.of("L1", "L2"), selected.sequence().communications().stream().map(c -> c.code()).toList());
+        assertEquals(new Strategy("pl-representation",
+                new Criteria(CRITERIA),
+                new Sequence(List.of(
+                        new Communication("L1", Channel.LETTER, 3, "T_L1"),
+                        new Communication("L2", Channel.LETTER, 10, "T_L2")))), selected);
     }
 
     @Test

@@ -3,8 +3,14 @@ package com.closepf.comms.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.closepf.comms.strategy.Channel;
+import com.closepf.comms.strategy.Communication;
+import com.closepf.comms.strategy.Criteria;
 import com.closepf.comms.strategy.NoApplicableStrategyException;
+import com.closepf.comms.strategy.Sequence;
+import com.closepf.comms.strategy.Strategy;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -24,13 +30,26 @@ class CommsConfigurationTest {
                 .bind("communication", CommunicationSettings.class).get();
     }
 
+    private static Strategy strategy(String name, String scenario, Communication... sequence) {
+        return new Strategy(name, new Criteria(Map.of("context", "PL", "scenario", scenario)), new Sequence(List.of(sequence)));
+    }
+
     @Test
     void yamlBindsAndSelectsEachPlScenario() throws IOException {
         var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
 
-        assertEquals("pl-representation", book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")).name());
-        assertEquals("pl-technical-default", book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")).name());
-        assertEquals("pl-no-dd-mandate", book.select(Map.of("context", "PL", "scenario", "NO_DD_MANDATE")).name());
+        assertEquals(strategy("pl-representation", "REPRESENTATION",
+                        new Communication("REP-1", Channel.LETTER, 3, "PL_REP_1"),
+                        new Communication("REP-2", Channel.LETTER, 10, "PL_REP_2")),
+                book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")));
+        assertEquals(strategy("pl-technical-default", "TECHNICAL_DEFAULT",
+                        new Communication("TD-1", Channel.LETTER, 5, "PL_TD_1"),
+                        new Communication("TD-2", Channel.LETTER, 14, "PL_TD_2")),
+                book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")));
+        assertEquals(strategy("pl-no-dd-mandate", "NO_DD_MANDATE",
+                        new Communication("MAN-1", Channel.LETTER, 2, "PL_MAN_1"),
+                        new Communication("MAN-2", Channel.LETTER, 12, "PL_MAN_2")),
+                book.select(Map.of("context", "PL", "scenario", "NO_DD_MANDATE")));
     }
 
     @Test

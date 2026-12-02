@@ -7,6 +7,7 @@ import com.closepf.comms.strategy.Channel;
 import com.closepf.comms.strategy.Communication;
 import com.closepf.comms.strategy.Criteria;
 import com.closepf.comms.strategy.NoApplicableStrategyException;
+import com.closepf.comms.strategy.ScheduledCommunication;
 import com.closepf.comms.strategy.Sequence;
 import com.closepf.comms.strategy.Strategy;
 import com.closepf.comms.strategy.StrategyBook;
@@ -19,58 +20,60 @@ class PlannerTest {
 
     private static final LocalDate UNPAID_RECEIVED = LocalDate.of(2026, 12, 1);
 
-    private static Strategy strategy(String name, String scenario, int firstDay, int secondDay) {
-        return new Strategy(name,
-                new Criteria(Map.of("context", "PL", "scenario", scenario)),
-                new Sequence(List.of(
-                        new Communication(name + "-1", Channel.LETTER, firstDay, "T1"),
-                        new Communication(name + "-2", Channel.LETTER, secondDay, "T2"))));
+    private static final Communication REP_1 = new Communication("REP-1", Channel.LETTER, 3, "T_REP_1");
+    private static final Communication REP_2 = new Communication("REP-2", Channel.LETTER, 10, "T_REP_2");
+    private static final Communication TD_1 = new Communication("TD-1", Channel.LETTER, 5, "T_TD_1");
+    private static final Communication TD_2 = new Communication("TD-2", Channel.LETTER, 14, "T_TD_2");
+
+    private static final Strategy REPRESENTATION = new Strategy("representation",
+            new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")), new Sequence(List.of(REP_1, REP_2)));
+    private static final Strategy TECHNICAL_DEFAULT = new Strategy("technical-default",
+            new Criteria(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")), new Sequence(List.of(TD_1, TD_2)));
+
+    private final Planner planner = new Planner(new StrategyBook(List.of(REPRESENTATION, TECHNICAL_DEFAULT)));
+
+    private static Candidate candidate(LoanReference loan, String scenario) {
+        return new Candidate(loan, UNPAID_RECEIVED, "AUTOMATED_UNPAIDS", Map.of("context", "PL", "scenario", scenario));
     }
 
-    private final Planner planner = new Planner(new StrategyBook(List.of(
-            strategy("representation", "REPRESENTATION", 3, 10),
-            strategy("technical-default", "TECHNICAL_DEFAULT", 5, 14))));
+    private static PlannedEntry entry(LoanReference loan, Strategy strategy, Communication communication, LocalDate dueDate) {
+        return new PlannedEntry(loan, strategy.name(), new ScheduledCommunication(communication, dueDate));
+    }
 
     private List<PlannedEntry> plan(Candidate candidate) {
         return planner.plan(candidate, planner.strategyFor(candidate));
     }
 
-    private static Candidate candidate(LoanReference loan, String scenario) {
-        return new Candidate(loan, UNPAID_RECEIVED, "UNPAIDS_JOB", Map.of("context", "PL", "scenario", scenario));
-    }
-
     @Test
     void plansEveryCommunicationOfTheSelectedSequenceFromTheAnchorDate() {
-        var entries = plan(candidate(new LoanReference("1001", "01"), "REPRESENTATION"));
+        var loan = new LoanReference("1001", "01");
 
-        assertEquals(List.of(LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 11)),
-                entries.stream().map(e -> e.scheduled().dueDate()).toList());
-        assertEquals(List.of("representation-1", "representation-2"),
-                entries.stream().map(e -> e.scheduled().communication().code()).toList());
+        assertEquals(List.of(
+                entry(loan, REPRESENTATION, REP_1, LocalDate.of(2026, 12, 4)),
+                entry(loan, REPRESENTATION, REP_2, LocalDate.of(2026, 12, 11))),
+                plan(candidate(loan, "REPRESENTATION")));
     }
 
     @Test
-    void eachScenarioGetsItsOwnSequence() {
-        var entries = plan(candidate(new LoanReference("1002", "01"), "TECHNICAL_DEFAULT"));
+    void eachScenarioGetsItsOwnStrategyAndSequence() {
+        var loan = new LoanReference("1002", "02");
 
-        assertEquals(List.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 15)),
-                entries.stream().map(e -> e.scheduled().dueDate()).toList());
+        assertEquals(List.of(
+                entry(loan, TECHNICAL_DEFAULT, TD_1, LocalDate.of(2026, 12, 6)),
+                entry(loan, TECHNICAL_DEFAULT, TD_2, LocalDate.of(2026, 12, 15))),
+                plan(candidate(loan, "TECHNICAL_DEFAULT")));
     }
 
     @Test
-    void everyEntryCarriesTheLoanAndTheStrategyName() {
-        var loan = new LoanReference("1003", "02");
-
-        var entries = plan(candidate(loan, "REPRESENTATION"));
-
-        assertEquals(List.of(loan, loan), entries.stream().map(PlannedEntry::loan).toList());
-        assertEquals(List.of("representation", "representation"), entries.stream().map(PlannedEntry::strategyName).toList());
+    void theStrategyIsFoundFromTheCandidatesAttributes() {
+        assertEquals(REPRESENTATION, planner.strategyFor(candidate(new LoanReference("1003", "01"), "REPRESENTATION")));
+        assertEquals(TECHNICAL_DEFAULT, planner.strategyFor(candidate(new LoanReference("1003", "01"), "TECHNICAL_DEFAULT")));
     }
 
     @Test
     void aCandidateWithNoStrategyIsRefused() {
         assertThrows(NoApplicableStrategyException.class,
-                () -> plan(candidate(new LoanReference("1004", "01"), "NO_DD_MANDATE")));
+                () -> planner.strategyFor(candidate(new LoanReference("1004", "01"), "NO_DD_MANDATE")));
     }
 
     @Test
@@ -84,9 +87,9 @@ class PlannerTest {
         var loan = new LoanReference("1005", "01");
         var attributes = Map.of("a", "b");
 
-        assertThrows(IllegalArgumentException.class, () -> new Candidate(null, UNPAID_RECEIVED, "UNPAIDS_JOB", attributes));
-        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, null, "UNPAIDS_JOB", attributes));
+        assertThrows(IllegalArgumentException.class, () -> new Candidate(null, UNPAID_RECEIVED, "AUTOMATED_UNPAIDS", attributes));
+        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, null, "AUTOMATED_UNPAIDS", attributes));
         assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, UNPAID_RECEIVED, " ", attributes));
-        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, UNPAID_RECEIVED, "UNPAIDS_JOB", null));
+        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, UNPAID_RECEIVED, "AUTOMATED_UNPAIDS", null));
     }
 }

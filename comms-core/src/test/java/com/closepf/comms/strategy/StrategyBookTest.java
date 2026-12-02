@@ -29,8 +29,8 @@ class StrategyBookTest {
 
     @Test
     void eachCandidateGetsTheStrategyWhoseCriteriaItMeets() {
-        assertEquals("pl-representation", book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")).name());
-        assertEquals("cl-default", book.select(Map.of("context", "CL", "scenario", "DEFAULT")).name());
+        assertEquals(PL_REPRESENTATION, book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")));
+        assertEquals(CL_DEFAULT, book.select(Map.of("context", "CL", "scenario", "DEFAULT")));
     }
 
     @Test
