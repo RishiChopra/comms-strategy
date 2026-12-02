@@ -35,6 +35,8 @@ class EligibilityRunTest {
                     new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
                     new Sequence(List.of(REP_1, REP_2))))));
 
+    private final InMemoryEntryStore store = new InMemoryEntryStore();
+
     private static LoanReference loan(String loanNumber) {
         return new LoanReference(loanNumber, "01");
     }
@@ -59,7 +61,7 @@ class EligibilityRunTest {
     }
 
     private EligibilityReport run(List<EligibilityRule> rules, Candidate... candidates) {
-        return new EligibilityRun(() -> Stream.of(candidates), planner, rules).run();
+        return new EligibilityRun(() -> Stream.of(candidates), planner, rules, store).run();
     }
 
     private static EligibilityRule skipLoan(String loanNumber, String reason) {
@@ -94,7 +96,7 @@ class EligibilityRunTest {
         var closed = new AtomicBoolean(false);
         CandidateSource source = () -> Stream.of(candidate("1001", "REPRESENTATION")).onClose(() -> closed.set(true));
 
-        new EligibilityRun(source, planner, List.of()).run();
+        new EligibilityRun(source, planner, List.of(), store).run();
 
         assertTrue(closed.get());
     }
@@ -144,5 +146,66 @@ class EligibilityRunTest {
 
         assertEquals(new EligibilityReport(List.of(), List.of(), List.of(unknown)), report);
         assertFalse(asked.get());
+    }
+
+    @Test
+    void plannedEntriesAreSavedWithTheCandidate() {
+        var candidate = candidate("1001", "REPRESENTATION");
+
+        run(candidate);
+
+        assertEquals(List.of(new InMemoryEntryStore.Saved(candidate, representationEntries("1001"))), store.saved());
+    }
+
+    @Test
+    void aSkippedOrUnknownCandidateIsNotSaved() {
+        run(List.of(skipLoan("1001", "claim received")), candidate("1001", "REPRESENTATION"), candidate("1002", "NO_DD_MANDATE"));
+
+        assertEquals(List.of(), store.saved());
+    }
+
+    @Test
+    void aLoanAlreadyPlannedForTheSameAnchorDateIsSkippedAndNotPlannedAgain() {
+        var candidate = candidate("1001", "REPRESENTATION");
+        run(candidate);
+
+        var report = run(candidate);
+
+        assertEquals(new EligibilityReport(List.of(),
+                List.of(new SkippedCandidate(candidate, "already planned for anchor date 2026-12-01")), List.of()), report);
+        assertEquals(1, store.saved().size());
+    }
+
+    @Test
+    void aNewAnchorDateForTheSameLoanIsPlanned() {
+        run(candidate("1001", "REPRESENTATION"));
+        var later = new Candidate(loan("1001"), ANCHOR.plusDays(30), "AUTOMATED_UNPAIDS",
+                Map.of("context", "PL", "scenario", "REPRESENTATION"));
+
+        var report = run(later);
+
+        assertEquals(2, report.planned().size());
+        assertEquals(List.of(), report.skipped());
+        assertEquals(2, store.saved().size());
+    }
+
+    @Test
+    void theSameLoanTwiceInOneRunIsPlannedOnce() {
+        var candidate = candidate("1001", "REPRESENTATION");
+
+        var report = run(candidate, candidate);
+
+        assertEquals(new EligibilityReport(representationEntries("1001"),
+                List.of(new SkippedCandidate(candidate, "already planned for anchor date 2026-12-01")), List.of()), report);
+    }
+
+    @Test
+    void aRuleRefusalIsReportedBeforeAlreadyPlanned() {
+        var candidate = candidate("1001", "REPRESENTATION");
+        run(candidate);
+
+        var report = run(List.of(skipLoan("1001", "claim received")), candidate);
+
+        assertEquals(List.of(new SkippedCandidate(candidate, "claim received")), report.skipped());
     }
 }

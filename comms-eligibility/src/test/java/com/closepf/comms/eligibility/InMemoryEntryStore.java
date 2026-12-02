@@ -1,0 +1,32 @@
+package com.closepf.comms.eligibility;
+
+import com.closepf.comms.plan.Candidate;
+import com.closepf.comms.plan.LoanReference;
+import com.closepf.comms.plan.PlannedEntry;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Test stand-in for the Oracle entry table: remembers what was saved, in order. */
+class InMemoryEntryStore implements EntryStore {
+
+    record Saved(Candidate candidate, List<PlannedEntry> entries) {}
+
+    private final List<Saved> saved = new ArrayList<>();
+
+    @Override
+    public boolean alreadyPlanned(Candidate candidate) {
+        LoanReference loan = candidate.loan();
+        LocalDate anchorDate = candidate.anchorDate();
+        return saved.stream().anyMatch(s -> s.candidate().loan().equals(loan) && s.candidate().anchorDate().equals(anchorDate));
+    }
+
+    @Override
+    public void save(Candidate candidate, List<PlannedEntry> entries) {
+        saved.add(new Saved(candidate, List.copyOf(entries)));
+    }
+
+    List<Saved> saved() {
+        return List.copyOf(saved);
+    }
+}

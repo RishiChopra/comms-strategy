@@ -12,9 +12,10 @@ import java.util.stream.Stream;
 
 /**
  * Takes every candidate the process supplies: finds its strategy, applies the eligibility rules, and plans its
- * communications only if every rule passes.
+ * communications only if every rule passes and the loan is not already planned for the same anchor date. Planned
+ * entries are saved, so running again does not plan them twice.
  */
-public record EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules) {
+public record EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules, EntryStore store) {
 
     public EligibilityRun {
         rules = List.copyOf(rules);
@@ -31,8 +32,13 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
                     Optional<String> reason = firstSkipReason(candidate);
                     if (reason.isPresent()) {
                         skipped.add(new SkippedCandidate(candidate, reason.get()));
+                    } else if (store.alreadyPlanned(candidate)) {
+                        skipped.add(new SkippedCandidate(candidate,
+                                "already planned for anchor date " + candidate.anchorDate()));
                     } else {
-                        planned.addAll(planner.plan(candidate, strategy));
+                        List<PlannedEntry> entries = planner.plan(candidate, strategy);
+                        store.save(candidate, entries);
+                        planned.addAll(entries);
                     }
                 } catch (NoApplicableStrategyException e) {
                     withoutStrategy.add(candidate);
