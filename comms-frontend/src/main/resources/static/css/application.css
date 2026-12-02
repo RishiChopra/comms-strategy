@@ -1,6 +1,10 @@
 /* Page layout and the timeline only. Colours come from Shadleaf's theme variables, so light and dark both work. */
 .app-header { border-bottom: 1px solid var(--border); }
-.app-header-inner { max-width: 72rem; margin: 0 auto; padding: 1rem 1.5rem; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.app-header-inner { max-width: 72rem; margin: 0 auto; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 2rem; }
+.app-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.app-nav { display: flex; gap: 1.25rem; font-size: 0.875rem; }
+.app-nav a { color: var(--muted-foreground); text-decoration: none; }
+.app-nav a:hover { color: var(--foreground); }
 .notice { max-width: 72rem; margin: 1rem auto 0; padding: 0 1.5rem; }
 .page { max-width: 72rem; margin: 0 auto; padding: 2rem 1.5rem; }
 .page-title { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
@@ -16,3 +20,10 @@
 .timeline-step { position: absolute; top: -6px; margin-left: -6px; }
 .timeline-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; background: var(--primary); }
 .timeline-label { position: absolute; bottom: 1.1rem; left: 50%; transform: translateX(-50%); font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+
+/* Simulation page */
+.simulation-section { margin-top: 1.5rem; }
+.summary { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.step-list { display: flex; flex-direction: column; gap: 0.25rem; }
+.step { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+.muted { color: var(--muted-foreground); }

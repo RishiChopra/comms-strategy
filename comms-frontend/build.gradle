@@ -1,6 +1,6 @@
 // The business-facing web app: view the strategies, later edit them and simulate what the eligibility run would do.
 // Spring Boot + Thymeleaf (server-rendered pages), Shadleaf (shadcn/ui components for Thymeleaf; ships its own CSS and
-// JavaScript, so there is no CSS build) and htmx (added with the first increment that needs it).
+// JavaScript, so there is no CSS build) and htmx (a WebJar, for partial page updates).
 // Use the Spring Boot version you run; the BOM supplies the versions of everything below.
 plugins {
     id 'org.springframework.boot' version '4.1.0'
@@ -8,12 +8,15 @@ plugins {
 
 dependencies {
     implementation project(':comms-core')
+    implementation project(':comms-eligibility')
     implementation project(':comms-spring')
 
     implementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'io.github.wimdeblauwe:shadleaf-spring-boot-starter:1.1.0'
+    implementation 'org.webjars.npm:htmx.org:4.0.2'   // htmx, bundled in the jar so no internet is needed
+    implementation 'org.webjars:webjars-locator-lite'  // lets pages ask for /webjars/htmx.org/... without the version
 
     testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

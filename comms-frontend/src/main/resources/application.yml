@@ -1,6 +1,15 @@
 frontend:
   notice: "Sample configuration: the days, channels and templates below are placeholders until the business confirms them."
 
+  # INVENTED loans for the simulation page. Never put real loan numbers here.
+  sample-loans:
+    - { loan-number: "1001", loan-suffix: "01", anchor-date: "2026-11-25", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION } }
+    - { loan-number: "1002", loan-suffix: "01", anchor-date: "2026-12-01", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: TECHNICAL_DEFAULT } }
+    - { loan-number: "1003", loan-suffix: "02", anchor-date: "2026-12-02", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: NO_DD_MANDATE } }
+    - { loan-number: "1004", loan-suffix: "01", anchor-date: "2026-11-20", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION, loan-status: PAID_OFF } }
+    - { loan-number: "1005", loan-suffix: "01", anchor-date: "2026-12-01", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: SOMETHING_NEW } }
+    - { loan-number: "1001", loan-suffix: "01", anchor-date: "2026-11-25", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION } }
+
 # Same shape the batch jobs read. PLACEHOLDER days, channels and templates.
 communication:
   strategies:

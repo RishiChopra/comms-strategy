@@ -7,10 +7,17 @@
     <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
     <th:block th:replace="~{sl/layout :: assets}"></th:block>
     <link rel="stylesheet" th:href="@{/css/application.css}">
+    <script th:src="@{/webjars/htmx.org/dist/htmx.min.js}" defer></script>
 </head>
 <body>
 <header class="app-header">
-    <div class="app-header-inner">Communications</div>
+    <div class="app-header-inner">
+        <span class="app-title">Communications</span>
+        <nav class="app-nav">
+            <a th:href="@{/strategies}">Strategies</a>
+            <a th:href="@{/simulation}">Simulation</a>
+        </nav>
+    </div>
 </header>
 <div class="notice" th:if="${notice != null and !notice.isBlank()}">
     <sl:alert>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Simulation</title>
+</head>
+<body>
+<main class="page">
+    <h1 class="page-title">Simulation</h1>
+    <p class="page-intro">
+        Try the strategies on invented loans. Run uses the real eligibility run, in memory only: nothing is saved and no
+        real loan is touched. Today is <strong th:text="${#temporals.format(today, 'dd MMM yyyy')}">02 Dec 2026</strong>;
+        a communication is overdue when its due date is before today.
+    </p>
+
+    <sl:card class="simulation-section">
+        <sl:card-header>
+            <sl:card-title level="2">Sample loans</sl:card-title>
+            <sl:card-description>Invented loans, set in the configuration.</sl:card-description>
+        </sl:card-header>
+        <sl:card-content>
+            <sl:table>
+                <thead>
+                <tr>
+                    <th>Loan</th>
+                    <th>Anchor date</th>
+                    <th>Origin</th>
+                    <th>Attributes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="loan : ${sampleLoans}">
+                    <td th:text="${loan.loanNumber + '/' + loan.loanSuffix}">1001/01</td>
+                    <td th:text="${#temporals.format(loan.anchorDate, 'dd MMM yyyy')}">25 Nov 2026</td>
+                    <td th:text="${loan.origin}">AUTOMATED_UNPAIDS</td>
+                    <td class="muted" th:text="${loan.attributes}">{context=PL}</td>
+                </tr>
+                </tbody>
+            </sl:table>
+        </sl:card-content>
+        <sl:card-footer>
+            <form th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
+                <sl:button type="submit">Run</sl:button>
+            </form>
+        </sl:card-footer>
+    </sl:card>
+
+    <div id="result" class="simulation-section"></div>
+</main>
+
+<!-- Only this part is sent back when Run is pressed; htmx puts it into the #result box above -->
+<th:block th:fragment="result">
+    <sl:card>
+        <sl:card-header>
+            <sl:card-title level="2">Result</sl:card-title>
+            <sl:card-description>One line per loan, in the order above.</sl:card-description>
+        </sl:card-header>
+        <sl:card-content>
+            <div class="summary">
+                <th:block th:each="count : ${result.counts()}">
+                    <sl:badge th:variant="${count.key.badgeVariant}" th:text="${count.key.label + ': ' + count.value}">Planned: 3</sl:badge>
+                </th:block>
+            </div>
+            <sl:table>
+                <thead>
+                <tr>
+                    <th>Loan</th>
+                    <th>Anchor date</th>
+                    <th>Outcome</th>
+                    <th>Detail</th>
+                    <th>Communications</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${result.rows}">
+                    <td th:text="${row.loan}">1001/01</td>
+                    <td th:text="${#temporals.format(row.anchorDate, 'dd MMM yyyy')}">25 Nov 2026</td>
+                    <td><sl:badge th:variant="${row.kind.badgeVariant}" th:text="${row.kind.label}">Planned</sl:badge></td>
+                    <td class="muted" th:text="${row.detail}">pl-representation</td>
+                    <td>
+                        <div class="step-list">
+                            <div class="step" th:each="step : ${row.steps}">
+                                <span th:text="${step.code + ' ' + step.channel + ' ' + #temporals.format(step.dueDate, 'dd MMM yyyy')}">REP-1 LETTER 28 Nov 2026</span>
+                                <sl:badge variant="destructive" th:if="${step.overdue}">overdue</sl:badge>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </sl:table>
+        </sl:card-content>
+    </sl:card>
+</th:block>
+</body>
+</html>

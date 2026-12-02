@@ -20,8 +20,25 @@ class StrategyControllerTest {
     Environment environment;
 
     private HttpResponse<String> get(String path) throws Exception {
-        URI uri = URI.create("http://localhost:" + environment.getProperty("local.server.port") + path);
-        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
+        return send(HttpRequest.newBuilder(uri(path)).build());
+    }
+
+    private HttpResponse<String> post(String path) throws Exception {
+        return send(HttpRequest.newBuilder(uri(path)).POST(HttpRequest.BodyPublishers.noBody()).build());
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://localhost:" + environment.getProperty("local.server.port") + path);
+    }
+
+    private static HttpResponse<String> send(HttpRequest request) throws Exception {
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertContainsAll(String body, String... expected) {
+        for (String text : expected) {
+            assertTrue(body.contains(text), () -> "page should contain '" + text + "' but was: " + body);
+        }
     }
 
     @Test
@@ -29,11 +46,8 @@ class StrategyControllerTest {
         var response = get("/strategies");
 
         assertEquals(200, response.statusCode());
-        for (String expected : new String[] {
-                "pl-representation", "pl-technical-default", "pl-no-dd-mandate",
-                "scenario: REPRESENTATION", "REP-1", "PL_REP_2", "LETTER", "placeholders"}) {
-            assertTrue(response.body().contains(expected), () -> "page should contain '" + expected + "' but was: " + response.body());
-        }
+        assertContainsAll(response.body(), "pl-representation", "pl-technical-default", "pl-no-dd-mandate",
+                "scenario: REPRESENTATION", "REP-1", "PL_REP_2", "LETTER", "placeholders");
     }
 
     @Test
@@ -44,5 +58,23 @@ class StrategyControllerTest {
     @Test
     void theStylesheetIsServed() throws Exception {
         assertEquals(200, get("/css/application.css").statusCode());
+    }
+
+    @Test
+    void theSimulationPageListsTheSampleLoansAndLoadsHtmx() throws Exception {
+        var response = get("/simulation");
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "1001/01", "1003/02", "AUTOMATED_UNPAIDS", "htmx.min.js");
+        assertEquals(200, get("/webjars/htmx.org/dist/htmx.min.js").statusCode());
+    }
+
+    @Test
+    void runningTheSimulationReturnsOneRowPerSampleLoanWithEachKindOfOutcome() throws Exception {
+        var response = post("/simulation/run");
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "Planned", "Skipped", "No strategy",
+                "pl-representation", "loan is paid off", "no strategy matches", "already planned for anchor date");
     }
 }
