@@ -12,20 +12,20 @@
         a communication is overdue when its due date is before today.
     </p>
 
-    <sl:card class="simulation-section">
-        <sl:card-header>
-            <sl:card-title level="2">Loans</sl:card-title>
-            <sl:card-description>Invented loans to start with. Change, add or remove them; the page forgets them when it is reloaded.</sl:card-description>
-        </sl:card-header>
-        <form id="loan-form" th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
+    <form id="loan-form" th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
+        <sl:card class="simulation-section">
+            <sl:card-header>
+                <sl:card-title level="2">Loans</sl:card-title>
+                <sl:card-description>Invented loans to start with. Change, add or remove them; the page forgets them when it is reloaded.</sl:card-description>
+            </sl:card-header>
             <sl:card-content>
                 <div id="loan-list" th:replace="~{simulation :: loans}"></div>
             </sl:card-content>
             <sl:card-footer>
                 <sl:button type="submit">Run</sl:button>
             </sl:card-footer>
-        </form>
-    </sl:card>
+        </sl:card>
+    </form>
 
     <div id="result" class="simulation-section"></div>
 </main>
