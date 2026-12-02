@@ -16,12 +16,12 @@ import org.springframework.core.io.ClassPathResource;
 /** Binds the real YAML file the way Spring Boot does, then checks the strategies it selects. */
 class CommsConfigurationTest {
 
-    private static CommsProperties bind(String resource) throws IOException {
+    private static CommunicationSettings bind(String resource) throws IOException {
         var environment = new StandardEnvironment();
         new YamlPropertySourceLoader().load(resource, new ClassPathResource(resource))
                 .forEach(environment.getPropertySources()::addLast);
         return new Binder(ConfigurationPropertySources.get(environment))
-                .bind("communications", CommsProperties.class).get();
+                .bind("communication", CommunicationSettings.class).get();
     }
 
     @Test

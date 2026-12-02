@@ -15,7 +15,7 @@ final class StrategyBooks {
 
     static StrategyBook from(List<StrategyProperties> properties) {
         if (properties == null) {
-            throw new IllegalArgumentException("No strategies configured under communications.strategies");
+            throw new IllegalArgumentException("No strategies configured under communication.strategies");
         }
         return new StrategyBook(properties.stream().map(StrategyBooks::strategy).toList());
     }
@@ -29,8 +29,8 @@ final class StrategyBooks {
     }
 
     private static Sequence sequence(StrategyProperties properties) {
-        List<CommunicationProperties> communications = properties.communications() == null ? List.of() : properties.communications();
-        return new Sequence(communications.stream().map(StrategyBooks::communication).toList());
+        List<CommunicationProperties> sequence = properties.sequence() == null ? List.of() : properties.sequence();
+        return new Sequence(sequence.stream().map(StrategyBooks::communication).toList());
     }
 
     private static Communication communication(CommunicationProperties properties) {

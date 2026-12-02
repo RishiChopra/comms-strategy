@@ -7,11 +7,11 @@ import org.springframework.context.annotation.Configuration;
 
 /** Builds the {@link StrategyBook} from YAML at startup, so a bad configuration stops the job before it touches data. */
 @Configuration
-@EnableConfigurationProperties(CommsProperties.class)
+@EnableConfigurationProperties(CommunicationSettings.class)
 public class CommsConfiguration {
 
     @Bean
-    StrategyBook strategyBook(CommsProperties properties) {
+    StrategyBook strategyBook(CommunicationSettings properties) {
         return StrategyBooks.from(properties.strategies());
     }
 }
