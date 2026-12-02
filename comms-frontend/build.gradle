@@ -1,5 +1,6 @@
 // The business-facing web app: view the strategies, later edit them and simulate what the eligibility run would do.
-// Spring Boot + Thymeleaf (server-rendered pages), htmx (later) and Tailwind (pre-built CSS, see package.json).
+// Spring Boot + Thymeleaf (server-rendered pages), Shadleaf (shadcn/ui components for Thymeleaf; ships its own CSS and
+// JavaScript, so there is no CSS build) and htmx (added with the first increment that needs it).
 // Use the Spring Boot version you run; the BOM supplies the versions of everything below.
 plugins {
     id 'org.springframework.boot' version '4.1.0'
@@ -12,6 +13,7 @@ dependencies {
     implementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'io.github.wimdeblauwe:shadleaf-spring-boot-starter:1.1.0'
 
     testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

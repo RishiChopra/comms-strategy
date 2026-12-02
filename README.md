@@ -11,7 +11,7 @@ Run the tests: `gradle test` (JAVA_HOME = Zulu 25; needs Gradle 9.1 or newer).
 | `comms-core` | The domain: strategies, sequences, later entries, planning and sending logic | **No Spring, no JDBC, no dependencies.** Spring on its classpath fails the build |
 | `comms-spring` | YAML binding, Oracle adapters, auto-configuration | Depends on the core, never the other way round |
 | `comms-eligibility` | Finds each candidate's strategy, applies the rules, plans and saves entries, reports one outcome per candidate | Plain Java; depends on the core only |
-| `comms-frontend` | Business-facing web app (Spring Boot, Thymeleaf, Tailwind; htmx later): view and later edit strategies, simulate the eligibility run | Reads the same `communication` YAML as the jobs. Run: `gradle :comms-frontend:bootRun`, then open http://localhost:8080. Tailwind CSS is pre-built and committed; after changing classes in a template run `npm install` once and `npm run build:css` in `comms-frontend` |
+| `comms-frontend` | Business-facing web app (Spring Boot, Thymeleaf, Shadleaf components; htmx later): view and later edit strategies, simulate the eligibility run | Reads the same `communication` YAML as the jobs. Run: `gradle :comms-frontend:bootRun`, then open http://localhost:8080. No CSS build: Shadleaf ships its own CSS and JavaScript; `static/css/application.css` holds only the page layout and timeline |
 | `shortfall-job`, `arrears-job` | Boot apps (later) | Thin: configuration plus a few process-specific rules |
 
 ## Increments

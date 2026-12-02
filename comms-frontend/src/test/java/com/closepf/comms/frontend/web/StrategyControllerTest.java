@@ -43,6 +43,6 @@ class StrategyControllerTest {
 
     @Test
     void theStylesheetIsServed() throws Exception {
-        assertEquals(200, get("/css/app.css").statusCode());
+        assertEquals(200, get("/css/application.css").statusCode());
     }
 }
