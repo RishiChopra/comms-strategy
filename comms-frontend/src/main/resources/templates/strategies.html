@@ -71,7 +71,10 @@
                         <tr th:each="row, r : ${strategy.rows}">
                             <td><sl:input type="number" min="0" th:id="|strategy-${s.index}-step-${r.index}-day|"
                                           th:name="|strategies[${s.index}].steps[${r.index}].day|" th:value="${row.day}" aria-label="Day"/></td>
-                            <td th:text="${row.code}">REP-1</td>
+                            <td>
+                                <span th:text="${row.code}">REP-1</span>
+                                <input type="hidden" th:name="|strategies[${s.index}].steps[${r.index}].code|" th:value="${row.code}">
+                            </td>
                             <td>
                                 <sl:native-select th:id="|strategy-${s.index}-step-${r.index}-channel|"
                                                   th:name="|strategies[${s.index}].steps[${r.index}].channel|" aria-label="Channel">
@@ -84,6 +87,14 @@
                         </tr>
                         </tbody>
                     </sl:table>
+
+                    <div class="simulation-section">
+                        <sl:button variant="outline" size="sm" aria-label="Add a communication to this strategy"
+                                   hx-include="#strategy-form" hx-target="#strategy-list" hx-swap="outerHTML"
+                                   th:hx-post="@{/strategies/{strategy}/communications/add(strategy=${s.index})}">
+                            <sl:icon name="plus"/> Add communication
+                        </sl:button>
+                    </div>
                 </sl:card-content>
             </sl:card>
         </th:block>

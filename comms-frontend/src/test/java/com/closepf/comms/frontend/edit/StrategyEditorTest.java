@@ -56,7 +56,7 @@ class StrategyEditorTest {
     @Test
     void validEditsBecomeTheStrategiesTheSimulationShouldUse() {
         var result = StrategyEditor.apply(BOOK, edits(
-                steps(new StepEdit("LETTER", "5", "T1"), new StepEdit("EMAIL", "20", "T2-NEW"))));
+                steps(new StepEdit("", "LETTER", "5", "T1"), new StepEdit("", "EMAIL", "20", "T2-NEW"))));
 
         var expectedBook = new StrategyBook(List.of(
                 new Strategy("pl-representation", new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
@@ -74,7 +74,7 @@ class StrategyEditorTest {
 
     @Test
     void aDayThatIsNotAWholeNumberIsReportedAndThereIsNoTimelineOrBook() {
-        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "soon", "T1"), new StepEdit("LETTER", "10", "T2"))));
+        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "soon", "T1"), new StepEdit("", "LETTER", "10", "T2"))));
 
         assertEquals(new EditedStrategy("pl-representation", REPRESENTATION,
                 List.of(new StepRow("REP-1", "LETTER", "soon", "T1"), new StepRow("REP-2", "LETTER", "10", "T2")),
@@ -86,9 +86,9 @@ class StrategyEditorTest {
 
     @Test
     void theCoreRulesAreTheOnesThatSpeak() {
-        var laterNotEarlier = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "10", "T1"), new StepEdit("LETTER", "10", "T2"))));
-        var noTemplate = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "3", ""), new StepEdit("LETTER", "10", "T2"))));
-        var negative = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "-1", "T1"), new StepEdit("LETTER", "10", "T2"))));
+        var laterNotEarlier = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "10", "T1"), new StepEdit("", "LETTER", "10", "T2"))));
+        var noTemplate = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "3", ""), new StepEdit("", "LETTER", "10", "T2"))));
+        var negative = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "-1", "T1"), new StepEdit("", "LETTER", "10", "T2"))));
 
         assertEquals(List.of("pl-representation: Communication REP-2 must come on a later day than REP-1"), laterNotEarlier.problems());
         assertEquals(List.of("pl-representation: Communication REP-1 needs a template"), noTemplate.problems());
@@ -97,14 +97,14 @@ class StrategyEditorTest {
 
     @Test
     void anUnknownChannelIsReported() {
-        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("PIGEON", "3", "T1"), new StepEdit("LETTER", "10", "T2"))));
+        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "PIGEON", "3", "T1"), new StepEdit("", "LETTER", "10", "T2"))));
 
         assertEquals(List.of("pl-representation: Communication REP-1 has an unknown channel: 'PIGEON'"), result.problems());
     }
 
     @Test
     void aProblemInOneStrategyLeavesTheOtherUntouchedAndStillShown() {
-        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "x", "T1")), steps(new StepEdit("SMS", "4", "T3"))));
+        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "x", "T1")), steps(new StepEdit("", "SMS", "4", "T3"))));
 
         assertEquals(List.of("pl-representation: Communication REP-1 needs its day as a whole number"), result.problems());
         assertEquals(new EditedStrategy("pl-no-dd-mandate", NO_MANDATE, List.of(new StepRow("MAN-1", "SMS", "4", "T3")), List.of(),
@@ -113,7 +113,7 @@ class StrategyEditorTest {
 
     @Test
     void aCommunicationWithNoTypedValuesKeepsItsConfiguredOnes() {
-        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "4", "T1"))));
+        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "4", "T1"))));
 
         assertEquals(List.of(new StepRow("REP-1", "LETTER", "4", "T1"), new StepRow("REP-2", "LETTER", "10", "T2")),
                 result.strategies().getFirst().rows());
@@ -121,8 +121,70 @@ class StrategyEditorTest {
 
     @Test
     void typingTheConfiguredValuesAgainIsNotAChange() {
-        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("LETTER", "3", "T1"), new StepEdit("LETTER", "10", "T2"))));
+        var result = StrategyEditor.apply(BOOK, edits(steps(new StepEdit("", "LETTER", "3", "T1"), new StepEdit("", "LETTER", "10", "T2"))));
 
         assertEquals(false, result.changed());
+    }
+
+    @Test
+    void addingACommunicationContinuesTheSeriesAndKeepsWhatWasTypedSoFar() {
+        var typed = edits(steps(new StepEdit("", "LETTER", "4", "T1"), new StepEdit("", "EMAIL", "12", "PL_REP_2")));
+
+        var result = StrategyEditor.apply(BOOK, StrategyEditor.addCommunication(BOOK, typed, 0));
+
+        assertEquals(List.of(new StepRow("REP-1", "LETTER", "4", "T1"), new StepRow("REP-2", "EMAIL", "12", "PL_REP_2"),
+                new StepRow("REP-3", "EMAIL", "19", "PL_REP_3")), result.strategies().getFirst().rows());
+        assertEquals(List.of(), result.problems());
+        assertEquals(true, result.changed());
+        assertEquals(List.of(new Communication("REP-1", Channel.LETTER, 4, "T1"), new Communication("REP-2", Channel.EMAIL, 12, "PL_REP_2"),
+                new Communication("REP-3", Channel.EMAIL, 19, "PL_REP_3")),
+                result.book().orElseThrow().strategies().getFirst().sequence().communications());
+        assertEquals(List.of(new TimelineStep("REP-1", Channel.LETTER, 4, "T1", 21), new TimelineStep("REP-2", Channel.EMAIL, 12, "PL_REP_2", 63),
+                new TimelineStep("REP-3", Channel.EMAIL, 19, "PL_REP_3", 100)), result.strategies().getFirst().timeline());
+    }
+
+    @Test
+    void addingToTheConfiguredStrategiesLeavesTheOthersAsTheyWere() {
+        var result = StrategyEditor.apply(BOOK, StrategyEditor.addCommunication(BOOK, StrategyEdits.none(), 0));
+
+        assertEquals(List.of(new StepRow("REP-1", "LETTER", "3", "T1"), new StepRow("REP-2", "LETTER", "10", "T2"),
+                new StepRow("REP-3", "LETTER", "17", "T3")), result.strategies().getFirst().rows());
+        assertEquals(StrategyEditor.apply(BOOK, StrategyEdits.none()).strategies().get(1), result.strategies().get(1));
+    }
+
+    @Test
+    void addingAgainContinuesFromTheOneAdded() {
+        var once = StrategyEditor.addCommunication(BOOK, StrategyEdits.none(), 1);
+        var twice = StrategyEditor.addCommunication(BOOK, once, 1);
+
+        assertEquals(List.of(new StepRow("MAN-1", "LETTER", "2", "T3"), new StepRow("MAN-2", "LETTER", "9", "T4"),
+                new StepRow("MAN-3", "LETTER", "16", "T5")), StrategyEditor.apply(BOOK, twice).strategies().get(1).rows());
+    }
+
+    @Test
+    void whenTheLastDayIsNotANumberTheNewDayIsLeftForThePresenterToFill() {
+        var typed = edits(steps(new StepEdit("", "LETTER", "3", "T1"), new StepEdit("", "LETTER", "soon", "T2")));
+
+        var result = StrategyEditor.apply(BOOK, StrategyEditor.addCommunication(BOOK, typed, 0));
+
+        assertEquals(new StepRow("REP-3", "LETTER", "", "T3"), result.strategies().getFirst().rows().getLast());
+    }
+
+    @Test
+    void aCodeAlreadyTakenIsSkipped() {
+        var typed = edits(steps(new StepEdit("", "LETTER", "3", "T1"), new StepEdit("", "LETTER", "10", "T2"),
+                new StepEdit("REP-4", "LETTER", "17", "T3")));
+        var withRep4 = StrategyEditor.addCommunication(BOOK, typed, 0);
+
+        assertEquals(List.of("REP-1", "REP-2", "REP-4", "REP-5"),
+                StrategyEditor.apply(BOOK, withRep4).strategies().getFirst().rows().stream().map(StepRow::code).toList());
+    }
+
+    @Test
+    void aPositionThatDoesNotExistChangesNothing() {
+        var typed = edits(steps(new StepEdit("", "LETTER", "4", "T1")));
+
+        assertEquals(typed, StrategyEditor.addCommunication(BOOK, typed, 2));
+        assertEquals(typed, StrategyEditor.addCommunication(BOOK, typed, -1));
     }
 }

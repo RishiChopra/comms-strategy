@@ -9,6 +9,7 @@ import com.closepf.comms.strategy.StrategyBook;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
 /**
@@ -38,6 +39,14 @@ class StrategyController {
     @PostMapping("/strategies/edit")
     String edit(StrategyEdits edits, Model model) {
         draft.replace(edits);
+        showStrategies(model);
+        return "strategies :: list";
+    }
+
+    /** The plus button of a card: keeps what was typed and adds the next communication to that strategy (positions start at 0). */
+    @PostMapping("/strategies/{strategy}/communications/add")
+    String addCommunication(@PathVariable int strategy, StrategyEdits edits, Model model) {
+        draft.addCommunication(book, edits, strategy);
         showStrategies(model);
         return "strategies :: list";
     }

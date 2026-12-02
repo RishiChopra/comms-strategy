@@ -42,16 +42,64 @@ public final class StrategyEditor {
         return new EditedStrategies(edited, book, changed);
     }
 
-    /** The typed value where there is one, otherwise the configured value. */
+    /**
+     * The typed value where there is one, otherwise the configured value. Typed communications beyond the configured ones
+     * are the ones the presenter added, and they bring their own code.
+     */
     private static List<StepRow> rowsOf(Strategy strategy, List<StepEdit> typed) {
         List<Communication> communications = strategy.sequence().communications();
         List<StepRow> rows = new ArrayList<>();
         for (int j = 0; j < communications.size(); j++) {
             Communication c = communications.get(j);
-            StepEdit edit = j < typed.size() ? typed.get(j) : new StepEdit(c.channel().name(), String.valueOf(c.day()), c.template());
+            StepEdit edit = j < typed.size() ? typed.get(j) : new StepEdit(c.code(), c.channel().name(), String.valueOf(c.day()), c.template());
             rows.add(new StepRow(c.code(), edit.channel(), edit.day(), edit.template()));
         }
+        for (int j = communications.size(); j < typed.size(); j++) {
+            StepEdit added = typed.get(j);
+            rows.add(new StepRow(added.code(), added.channel(), added.day(), added.template()));
+        }
         return rows;
+    }
+
+    /**
+     * Adds one communication at the end of a strategy, keeping everything typed so far. It continues the series: the code and
+     * the template count on (REP-2 and PL_REP_2 become REP-3 and PL_REP_3), the channel is copied, and the day is a week later.
+     * They are only a starting point for the presenter to change. An unknown strategy position changes nothing.
+     */
+    public static StrategyEdits addCommunication(StrategyBook original, StrategyEdits edits, int strategyIndex) {
+        if (strategyIndex < 0 || strategyIndex >= original.strategies().size()) {
+            return edits;
+        }
+        List<EditedStrategy> current = apply(original, edits).strategies();
+        List<StrategyEdit> all = new ArrayList<>();
+        for (int i = 0; i < current.size(); i++) {
+            List<StepEdit> steps = new ArrayList<>();
+            current.get(i).rows().forEach(row -> steps.add(new StepEdit(row.code(), row.channel(), row.day(), row.template())));
+            if (i == strategyIndex) {
+                steps.add(continuing(current.get(i).rows()));
+            }
+            all.add(new StrategyEdit(steps));
+        }
+        return new StrategyEdits(all);
+    }
+
+    private static StepEdit continuing(List<StepRow> rows) {
+        StepRow last = rows.getLast();
+        List<String> codes = rows.stream().map(StepRow::code).toList();
+        String code = NextInSeries.of(last.code());
+        while (codes.contains(code)) {
+            code = NextInSeries.of(code);
+        }
+        return new StepEdit(code, last.channel(), aWeekAfter(last.day()), NextInSeries.of(last.template()));
+    }
+
+    /** Empty when the last day is not a number, so the presenter is asked for one instead of being given a guess. */
+    private static String aWeekAfter(String day) {
+        try {
+            return String.valueOf(Integer.parseInt(day) + 7);
+        } catch (NumberFormatException e) {
+            return "";
+        }
     }
 
     private static Optional<Strategy> rebuild(Strategy strategy, List<StepRow> rows, List<String> problems) {

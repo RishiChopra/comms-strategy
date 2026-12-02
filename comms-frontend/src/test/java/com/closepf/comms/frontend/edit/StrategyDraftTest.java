@@ -18,7 +18,7 @@ class StrategyDraftTest {
             new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
             new Sequence(List.of(new Communication("A", Channel.LETTER, 3, "T"))))));
 
-    private static final StrategyEdits LATER = new StrategyEdits(List.of(new StrategyEdit(List.of(new StepEdit("LETTER", "9", "T")))));
+    private static final StrategyEdits LATER = new StrategyEdits(List.of(new StrategyEdit(List.of(new StepEdit("", "LETTER", "9", "T")))));
 
     private final StrategyDraft draft = new StrategyDraft();
 
@@ -37,5 +37,17 @@ class StrategyDraftTest {
         draft.reset();
 
         assertEquals(StrategyEditor.apply(BOOK, StrategyEdits.none()), draft.current(BOOK));
+    }
+
+    @Test
+    void anAddedCommunicationIsKeptUntilReset() {
+        draft.addCommunication(BOOK, StrategyEdits.none(), 0);
+
+        assertEquals(List.of(new StepRow("A", "LETTER", "3", "T"), new StepRow("A-2", "LETTER", "10", "T-2")),
+                draft.current(BOOK).strategies().getFirst().rows());
+
+        draft.reset();
+
+        assertEquals(List.of(new StepRow("A", "LETTER", "3", "T")), draft.current(BOOK).strategies().getFirst().rows());
     }
 }

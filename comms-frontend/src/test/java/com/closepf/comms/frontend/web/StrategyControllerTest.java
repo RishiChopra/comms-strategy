@@ -55,9 +55,9 @@ class StrategyControllerTest {
     }
 
     /** The fields of one communication on the strategies page: strategy and step positions start at 0. */
-    private static String[] step(int strategy, int step, String channel, String day, String template) {
+    private static String[] step(int strategy, int step, String code, String channel, String day, String template) {
         String p = "strategies%5B" + strategy + "%5D.steps%5B" + step + "%5D.";
-        return new String[] {p + "channel=" + channel, p + "day=" + day, p + "template=" + template};
+        return new String[] {p + "code=" + code, p + "channel=" + channel, p + "day=" + day, p + "template=" + template};
     }
 
     private static final String[] ONE_LOAN =
@@ -82,7 +82,7 @@ class StrategyControllerTest {
 
     @Test
     void aValidEditIsKeptAndOffersAReset() throws Exception {
-        var response = post("/strategies/edit", join(step(0, 0, "LETTER", "5", "PL_REP_1"), step(0, 1, "EMAIL", "20", "PL_REP_2")));
+        var response = post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "EMAIL", "20", "PL_REP_2")));
 
         assertEquals(200, response.statusCode());
         assertContainsAll(response.body(), "You have edited the strategies", "Reset to configuration", "value=\"20\"");
@@ -91,7 +91,7 @@ class StrategyControllerTest {
 
     @Test
     void anInvalidEditShowsTheCoreMessageAndNoTimelineForThatStrategy() throws Exception {
-        var response = post("/strategies/edit", join(step(0, 0, "LETTER", "10", "PL_REP_1"), step(0, 1, "LETTER", "10", "PL_REP_2")));
+        var response = post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
 
         assertEquals(200, response.statusCode());
         assertContainsAll(response.body(), "Communication REP-2 must come on a later day than REP-1", "value=\"10\"");
@@ -99,7 +99,7 @@ class StrategyControllerTest {
 
     @Test
     void theSimulationUsesTheEditedStrategiesAndSaysSo() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "LETTER", "5", "PL_REP_1"), step(0, 1, "LETTER", "20", "PL_REP_2")));
+        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "20", "PL_REP_2")));
 
         assertContainsAll(get("/simulation").body(), "Using the strategies you edited");
         assertContainsAll(post("/simulation/run", ONE_LOAN).body(), "Planned", "pl-representation");
@@ -107,7 +107,7 @@ class StrategyControllerTest {
 
     @Test
     void aSimulationWithInvalidStrategiesIsRefusedWithTheirProblems() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "LETTER", "10", "PL_REP_1"), step(0, 1, "LETTER", "10", "PL_REP_2")));
+        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
 
         var response = post("/simulation/run", ONE_LOAN);
 
@@ -116,8 +116,26 @@ class StrategyControllerTest {
     }
 
     @Test
+    void thePlusButtonAddsTheNextCommunicationAndKeepsWhatWasTyped() throws Exception {
+        var response = post("/strategies/0/communications/add", join(step(0, 0, "REP-1", "LETTER", "4", "PL_REP_1"), step(0, 1, "REP-2", "EMAIL", "12", "PL_REP_2")));
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "strategies[0].steps[2].day", "REP-3", "value=\"PL_REP_3\"", "value=\"19\"",
+                "value=\"12\"", "You have edited the strategies");
+    }
+
+    @Test
+    void anAddedCommunicationIsPlannedByTheSimulation() throws Exception {
+        post("/strategies/0/communications/add");
+
+        var response = post("/simulation/run", ONE_LOAN);
+
+        assertContainsAll(response.body(), "Planned", "REP-3");
+    }
+
+    @Test
     void resetGoesBackToTheConfiguration() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "LETTER", "5", "PL_REP_1"), step(0, 1, "LETTER", "20", "PL_REP_2")));
+        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "20", "PL_REP_2")));
 
         var response = post("/strategies/reset");
 

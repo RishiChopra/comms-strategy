@@ -18,6 +18,11 @@ public class StrategyDraft {
         this.edits = edits;
     }
 
+    /** Adds a communication to the strategy at this position (starting at 0), keeping what was typed. */
+    public void addCommunication(StrategyBook original, StrategyEdits typed, int strategyIndex) {
+        this.edits = StrategyEditor.addCommunication(original, typed, strategyIndex);
+    }
+
     public void reset() {
         this.edits = StrategyEdits.none();
     }
