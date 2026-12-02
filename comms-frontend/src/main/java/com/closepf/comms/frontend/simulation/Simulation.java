@@ -14,6 +14,7 @@ import com.closepf.comms.plan.Planner;
 import com.closepf.comms.strategy.StrategyBook;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.TreeMap;
 
 /**
  * Runs the real eligibility run over some loans, entirely in memory, and describes what happened to each one. Every run
@@ -40,7 +41,7 @@ public record Simulation(StrategyBook book, List<EligibilityRule> rules) {
             case SkippedCandidate skipped -> new ResultRow(loan, candidate.anchorDate(), candidate.origin(), OutcomeKind.SKIPPED,
                     skipped.reason(), List.of());
             case NoStrategyCandidate ignored -> new ResultRow(loan, candidate.anchorDate(), candidate.origin(), OutcomeKind.NO_STRATEGY,
-                    "no strategy matches " + candidate.attributes(), List.of());
+                    "no strategy matches " + new TreeMap<>(candidate.attributes()), List.of());
             case FailedCandidate failed -> new ResultRow(loan, candidate.anchorDate(), candidate.origin(), OutcomeKind.FAILED,
                     failed.error(), List.of());
         };

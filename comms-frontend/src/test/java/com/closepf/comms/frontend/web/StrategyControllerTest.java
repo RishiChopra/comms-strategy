@@ -1,6 +1,7 @@
 package com.closepf.comms.frontend.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
@@ -23,8 +24,23 @@ class StrategyControllerTest {
         return send(HttpRequest.newBuilder(uri(path)).build());
     }
 
-    private HttpResponse<String> post(String path) throws Exception {
-        return send(HttpRequest.newBuilder(uri(path)).POST(HttpRequest.BodyPublishers.noBody()).build());
+    /** Posts what a browser posts for the loan form: one {@code loans[n].field=value} per input. */
+    private HttpResponse<String> post(String path, String... loanFields) throws Exception {
+        String body = String.join("&", loanFields);
+        return send(HttpRequest.newBuilder(uri(path))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build());
+    }
+
+    /** The fields of one loan row, in the order the page has them. */
+    private static String[] loan(int row, String number, String suffix, String anchorDate, String origin, String scenario, String status) {
+        String p = "loans%5B" + row + "%5D.";
+        return new String[] {p + "loanNumber=" + number, p + "loanSuffix=" + suffix, p + "anchorDate=" + anchorDate,
+                p + "origin=" + origin, p + "context=PL", p + "scenario=" + scenario, p + "loanStatus=" + status};
+    }
+
+    private static String[] join(String[]... parts) {
+        return java.util.Arrays.stream(parts).flatMap(java.util.Arrays::stream).toArray(String[]::new);
     }
 
     private URI uri(String path) {
@@ -61,20 +77,52 @@ class StrategyControllerTest {
     }
 
     @Test
-    void theSimulationPageListsTheSampleLoansAndLoadsHtmx() throws Exception {
+    void theSimulationPageShowsTheSampleLoansAsEditableRowsAndLoadsHtmx() throws Exception {
         var response = get("/simulation");
 
         assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "1001/01", "1003/02", "AUTOMATED_UNPAIDS", "htmx.min.js");
+        assertContainsAll(response.body(), "loans[0].loanNumber", "value=\"1001\"", "loans[5].scenario",
+                "AUTOMATED_UNPAIDS", "Add loan", "Remove", "htmx.min.js");
         assertEquals(200, get("/webjars/htmx.org/dist/htmx.min.js").statusCode());
     }
 
     @Test
-    void runningTheSimulationReturnsOneRowPerSampleLoanWithEachKindOfOutcome() throws Exception {
-        var response = post("/simulation/run");
+    void runningTheSimulationReturnsOneRowPerLoanWithEachKindOfOutcome() throws Exception {
+        var response = post("/simulation/run", join(
+                loan(0, "1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "REPRESENTATION", ""),
+                loan(1, "1004", "01", "2026-11-20", "AUTOMATED_UNPAIDS", "REPRESENTATION", "PAID_OFF"),
+                loan(2, "1005", "01", "2026-12-01", "MANUAL_UNPAIDS", "SOMETHING_NEW", ""),
+                loan(3, "1001", "01", "2026-11-25", "MANUAL_UNPAIDS", "REPRESENTATION", "")));
 
         assertEquals(200, response.statusCode());
         assertContainsAll(response.body(), "Planned", "Skipped", "No strategy",
                 "pl-representation", "loan is paid off", "no strategy matches", "already planned for anchor date");
+    }
+
+    @Test
+    void aLoanThatIsNotCompleteIsReportedInsteadOfRunning() throws Exception {
+        var response = post("/simulation/run", loan(0, "1001", "01", "soon", "AUTOMATED_UNPAIDS", "", ""));
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "Row 1: anchor date must be a date such as 2026-12-01", "Row 1: scenario is required");
+    }
+
+    @Test
+    void addingALoanKeepsWhatWasTypedAndAppendsABlankRow() throws Exception {
+        var response = post("/simulation/loans/add", loan(0, "1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "REPRESENTATION", ""));
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "value=\"1001\"", "loans[1].loanNumber");
+    }
+
+    @Test
+    void removingALoanLeavesTheOthersRenumbered() throws Exception {
+        var response = post("/simulation/loans/remove?index=0", join(
+                loan(0, "1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "REPRESENTATION", ""),
+                loan(1, "1002", "01", "2026-12-01", "MANUAL_UNPAIDS", "TECHNICAL_DEFAULT", "")));
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "value=\"1002\"", "loans[0].loanNumber");
+        assertFalse(response.body().contains("value=\"1001\""), () -> "1001 should be gone: " + response.body());
     }
 }

@@ -14,38 +14,68 @@
 
     <sl:card class="simulation-section">
         <sl:card-header>
-            <sl:card-title level="2">Sample loans</sl:card-title>
-            <sl:card-description>Invented loans, set in the configuration.</sl:card-description>
+            <sl:card-title level="2">Loans</sl:card-title>
+            <sl:card-description>Invented loans to start with. Change, add or remove them; the page forgets them when it is reloaded.</sl:card-description>
         </sl:card-header>
-        <sl:card-content>
-            <sl:table>
-                <thead>
-                <tr>
-                    <th>Loan</th>
-                    <th>Anchor date</th>
-                    <th>Origin</th>
-                    <th>Attributes</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="loan : ${sampleLoans}">
-                    <td th:text="${loan.loanNumber + '/' + loan.loanSuffix}">1001/01</td>
-                    <td th:text="${#temporals.format(loan.anchorDate, 'dd MMM yyyy')}">25 Nov 2026</td>
-                    <td th:text="${loan.origin}">AUTOMATED_UNPAIDS</td>
-                    <td class="muted" th:text="${loan.attributes}">{context=PL}</td>
-                </tr>
-                </tbody>
-            </sl:table>
-        </sl:card-content>
-        <sl:card-footer>
-            <form th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
+        <form id="loan-form" th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
+            <sl:card-content>
+                <div id="loan-list" th:replace="~{simulation :: loans}"></div>
+            </sl:card-content>
+            <sl:card-footer>
                 <sl:button type="submit">Run</sl:button>
-            </form>
-        </sl:card-footer>
+            </sl:card-footer>
+        </form>
     </sl:card>
 
     <div id="result" class="simulation-section"></div>
 </main>
+
+<!-- The loan table. Add and Remove post the whole form and put the redrawn table in its place -->
+<div id="loan-list" th:fragment="loans">
+    <table class="loan-table">
+        <thead>
+        <tr>
+            <th>Loan number</th>
+            <th>Suffix</th>
+            <th>Anchor date</th>
+            <th>Origin</th>
+            <th>Context</th>
+            <th>Scenario</th>
+            <th>Loan status</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="loan, row : ${loanForm.loans}">
+            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].loanNumber|" th:value="${loan.loanNumber}" aria-label="Loan number"></td>
+            <td><input class="cell-input narrow" type="text" th:name="|loans[${row.index}].loanSuffix|" th:value="${loan.loanSuffix}" aria-label="Loan suffix"></td>
+            <td><input class="cell-input" type="date" th:name="|loans[${row.index}].anchorDate|" th:value="${loan.anchorDate}" aria-label="Anchor date"></td>
+            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].origin|" th:value="${loan.origin}" aria-label="Origin"></td>
+            <td><input class="cell-input narrow" type="text" th:name="|loans[${row.index}].context|" th:value="${loan.context}" aria-label="Context"></td>
+            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].scenario|" th:value="${loan.scenario}" aria-label="Scenario"></td>
+            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].loanStatus|" th:value="${loan.loanStatus}" aria-label="Loan status"></td>
+            <td>
+                <button type="button" class="row-button" hx-include="#loan-form" hx-target="#loan-list" hx-swap="outerHTML"
+                        th:attr="hx-post=@{/simulation/loans/remove(index=${row.index})}">Remove</button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <button type="button" class="row-button add-loan" hx-include="#loan-form" hx-target="#loan-list" hx-swap="outerHTML"
+            th:attr="hx-post=@{/simulation/loans/add}">Add loan</button>
+</div>
+
+<!-- What is wrong with the loans, shown in place of a result -->
+<th:block th:fragment="problems">
+    <sl:alert variant="destructive">
+        <sl:alert-description>
+            <p>The simulation did not run:</p>
+            <ul class="problems">
+                <li th:each="problem : ${problems}" th:text="${problem}">Row 1: scenario is required</li>
+            </ul>
+        </sl:alert-description>
+    </sl:alert>
+</th:block>
 
 <!-- Only this part is sent back when Run is pressed; htmx puts it into the #result box above -->
 <th:block th:fragment="result">

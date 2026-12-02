@@ -1,7 +1,7 @@
 package com.closepf.comms.frontend.web;
 
 import com.closepf.comms.frontend.config.FrontendSettings;
-import com.closepf.comms.frontend.simulation.SampleLoan;
+import com.closepf.comms.frontend.simulation.LoanForm;
 import com.closepf.comms.frontend.simulation.Simulation;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -10,8 +10,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
-/** The simulation page: the sample loans, and a Run button that shows what the eligibility run does with them. */
+/**
+ * The simulation page. The loans are a form the browser owns: add, remove and run each post the whole form, and the
+ * answer is the part of the page that changed. Nothing is kept on the server.
+ */
 @Controller
 class SimulationController {
 
@@ -27,17 +31,32 @@ class SimulationController {
 
     @GetMapping("/simulation")
     String page(Model model) {
-        model.addAttribute("notice", settings.notice());
-        model.addAttribute("sampleLoans", settings.sampleLoans());
+        model.addAttribute("loanForm", LoanForm.from(settings.sampleLoans()));
         model.addAttribute("today", LocalDate.now(clock));
         return "simulation";
     }
 
-    /** Answers the Run button with just the result, which htmx puts into the page. */
+    @PostMapping("/simulation/loans/add")
+    String addLoan(LoanForm loanForm, Model model) {
+        model.addAttribute("loanForm", loanForm.withBlankLoan());
+        return "simulation :: loans";
+    }
+
+    @PostMapping("/simulation/loans/remove")
+    String removeLoan(LoanForm loanForm, @RequestParam int index, Model model) {
+        model.addAttribute("loanForm", loanForm.without(index));
+        return "simulation :: loans";
+    }
+
+    /** Answers the Run button: the result, or what is wrong with the loans. */
     @PostMapping("/simulation/run")
-    String run(Model model) {
-        List<SampleLoan> loans = settings.sampleLoans();
-        model.addAttribute("result", simulation.run(loans.stream().map(SampleLoan::toCandidate).toList(), LocalDate.now(clock)));
+    String run(LoanForm loanForm, Model model) {
+        List<String> problems = loanForm.problems();
+        if (!problems.isEmpty()) {
+            model.addAttribute("problems", problems);
+            return "simulation :: problems";
+        }
+        model.addAttribute("result", simulation.run(loanForm.candidates(), LocalDate.now(clock)));
         return "simulation :: result";
     }
 }
