@@ -4,17 +4,22 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * A loan that may need communications. The process (arrears, shortfall) decides the attributes, such as
- * {@code context=PL, scenario=REPRESENTATION}, and the anchor date the sequence counts from.
+ * A loan that may need communications. The process (arrears, shortfall) supplies:
+ * <ul>
+ *   <li>{@code anchorDate}: the date the sequence counts from (arrears: unpd_received_date, shortfall: loan_cancelled_date);</li>
+ *   <li>{@code origin}: how the loan got here (arrears: unpaids job or manual unpaid; shortfall: reverse unpaids
+ *       automated cancellation or manual cancellation);</li>
+ *   <li>{@code attributes}: what strategy selection looks at, such as {@code context=PL, scenario=REPRESENTATION}.</li>
+ * </ul>
  */
-public record Candidate(String loanId, Map<String, String> attributes, LocalDate anchor) {
+public record Candidate(LoanReference loan, LocalDate anchorDate, String origin, Map<String, String> attributes) {
 
     public Candidate {
-        if (loanId == null || loanId.isBlank()) {
-            throw new IllegalArgumentException("A candidate needs a loan id");
+        if (loan == null || anchorDate == null || attributes == null) {
+            throw new IllegalArgumentException("A candidate needs a loan, an anchor date and attributes");
         }
-        if (attributes == null || anchor == null) {
-            throw new IllegalArgumentException("Candidate " + loanId + " needs attributes and an anchor date");
+        if (origin == null || origin.isBlank()) {
+            throw new IllegalArgumentException("Candidate " + loan + " needs an origin");
         }
         attributes = Map.copyOf(attributes);
     }
