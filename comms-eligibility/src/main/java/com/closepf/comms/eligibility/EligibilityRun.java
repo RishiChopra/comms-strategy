@@ -5,7 +5,6 @@ import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.plan.Planner;
 import com.closepf.comms.strategy.NoApplicableStrategyException;
 import com.closepf.comms.strategy.Strategy;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -23,33 +22,29 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
     }
 
     public EligibilityReport run() {
-        List<PlannedEntry> planned = new ArrayList<>();
-        List<SkippedCandidate> skipped = new ArrayList<>();
-        List<Candidate> withoutStrategy = new ArrayList<>();
-        List<FailedCandidate> failed = new ArrayList<>();
         try (Stream<Candidate> candidates = source.candidates()) {
-            candidates.forEach(candidate -> {
-                try {
-                    Strategy strategy = planner.strategyFor(candidate);
-                    Optional<String> reason = firstSkipReason(candidate);
-                    if (reason.isPresent()) {
-                        skipped.add(new SkippedCandidate(candidate, reason.get()));
-                    } else if (store.alreadyPlanned(candidate)) {
-                        skipped.add(new SkippedCandidate(candidate,
-                                "already planned for anchor date " + candidate.anchorDate()));
-                    } else {
-                        List<PlannedEntry> entries = planner.plan(candidate, strategy);
-                        store.save(candidate, entries);
-                        planned.addAll(entries);
-                    }
-                } catch (NoApplicableStrategyException e) {
-                    withoutStrategy.add(candidate);
-                } catch (RuntimeException e) {
-                    failed.add(new FailedCandidate(candidate, e.toString()));
-                }
-            });
+            return new EligibilityReport(candidates.map(this::outcomeOf).toList());
         }
-        return new EligibilityReport(planned, skipped, withoutStrategy, failed);
+    }
+
+    private CandidateOutcome outcomeOf(Candidate candidate) {
+        try {
+            Strategy strategy = planner.strategyFor(candidate);
+            Optional<String> reason = firstSkipReason(candidate);
+            if (reason.isPresent()) {
+                return new SkippedCandidate(candidate, reason.get());
+            }
+            if (store.alreadyPlanned(candidate)) {
+                return new SkippedCandidate(candidate, "already planned for anchor date " + candidate.anchorDate());
+            }
+            List<PlannedEntry> entries = planner.plan(candidate, strategy);
+            store.save(candidate, entries);
+            return new PlannedCandidate(candidate, entries);
+        } catch (NoApplicableStrategyException e) {
+            return new NoStrategyCandidate(candidate);
+        } catch (RuntimeException e) {
+            return new FailedCandidate(candidate, e.toString());
+        }
     }
 
     /** The first rule to refuse the candidate decides; later rules are not asked. */

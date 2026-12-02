@@ -1,20 +1,35 @@
 package com.closepf.comms.eligibility;
 
-import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.PlannedEntry;
 import java.util.List;
 
-/**
- * What one run did: the entries it planned, the candidates it skipped and why, and the candidates for which
- * no strategy applies and those that failed unexpectedly (both raise the alert).
- */
-public record EligibilityReport(List<PlannedEntry> planned, List<SkippedCandidate> skipped,
-        List<Candidate> withoutStrategy, List<FailedCandidate> failed) {
+/** What one run did: the outcome for every candidate, in the order the source supplied them. */
+public record EligibilityReport(List<CandidateOutcome> outcomes) {
 
     public EligibilityReport {
-        planned = List.copyOf(planned);
-        skipped = List.copyOf(skipped);
-        withoutStrategy = List.copyOf(withoutStrategy);
-        failed = List.copyOf(failed);
+        outcomes = List.copyOf(outcomes);
+    }
+
+    /** Every entry planned in this run. */
+    public List<PlannedEntry> plannedEntries() {
+        return only(PlannedCandidate.class).stream().flatMap(planned -> planned.entries().stream()).toList();
+    }
+
+    public List<SkippedCandidate> skipped() {
+        return only(SkippedCandidate.class);
+    }
+
+    /** These raise the alert. */
+    public List<NoStrategyCandidate> withoutStrategy() {
+        return only(NoStrategyCandidate.class);
+    }
+
+    /** These raise the alert. */
+    public List<FailedCandidate> failed() {
+        return only(FailedCandidate.class);
+    }
+
+    private <T extends CandidateOutcome> List<T> only(Class<T> kind) {
+        return outcomes.stream().filter(kind::isInstance).map(kind::cast).toList();
     }
 }
