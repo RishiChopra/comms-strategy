@@ -32,37 +32,46 @@
 
 <!-- The loan table. Add and Remove post the whole form and put the redrawn table in its place -->
 <div id="loan-list" th:fragment="loans">
-    <table class="loan-table">
+    <sl:table>
         <thead>
         <tr>
-            <th>Loan number</th>
-            <th>Suffix</th>
-            <th>Anchor date</th>
-            <th>Origin</th>
-            <th>Context</th>
-            <th>Scenario</th>
-            <th>Loan status</th>
-            <th></th>
+            <th style="width: 12rem">Loan / suffix</th>
+            <th style="width: 10rem">Anchor date</th>
+            <th style="width: 13rem">Origin</th>
+            <th style="width: 5rem">Context</th>
+            <th style="width: 13rem">Scenario</th>
+            <th style="width: 9rem">Loan status</th>
+            <th style="width: 3rem" aria-label="Remove"></th>
         </tr>
         </thead>
         <tbody>
         <tr th:each="loan, row : ${loanForm.loans}">
-            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].loanNumber|" th:value="${loan.loanNumber}" aria-label="Loan number"></td>
-            <td><input class="cell-input narrow" type="text" th:name="|loans[${row.index}].loanSuffix|" th:value="${loan.loanSuffix}" aria-label="Loan suffix"></td>
-            <td><input class="cell-input" type="date" th:name="|loans[${row.index}].anchorDate|" th:value="${loan.anchorDate}" aria-label="Anchor date"></td>
-            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].origin|" th:value="${loan.origin}" aria-label="Origin"></td>
-            <td><input class="cell-input narrow" type="text" th:name="|loans[${row.index}].context|" th:value="${loan.context}" aria-label="Context"></td>
-            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].scenario|" th:value="${loan.scenario}" aria-label="Scenario"></td>
-            <td><input class="cell-input" type="text" th:name="|loans[${row.index}].loanStatus|" th:value="${loan.loanStatus}" aria-label="Loan status"></td>
             <td>
-                <button type="button" class="row-button" hx-include="#loan-form" hx-target="#loan-list" hx-swap="outerHTML"
-                        th:attr="hx-post=@{/simulation/loans/remove(index=${row.index})}">Remove</button>
+                <div style="display: flex; gap: 0.25rem">
+                    <sl:input th:name="|loans[${row.index}].loanNumber|" th:value="${loan.loanNumber}" aria-label="Loan number" placeholder="Loan"/>
+                    <sl:input style="width: 3.5rem" th:name="|loans[${row.index}].loanSuffix|" th:value="${loan.loanSuffix}" aria-label="Loan suffix" placeholder="01"/>
+                </div>
+            </td>
+            <td><sl:input type="date" th:name="|loans[${row.index}].anchorDate|" th:value="${loan.anchorDate}" aria-label="Anchor date"/></td>
+            <td><sl:input th:name="|loans[${row.index}].origin|" th:value="${loan.origin}" aria-label="Origin" placeholder="AUTOMATED_UNPAIDS"/></td>
+            <td><sl:input th:name="|loans[${row.index}].context|" th:value="${loan.context}" aria-label="Context" placeholder="PL"/></td>
+            <td><sl:input th:name="|loans[${row.index}].scenario|" th:value="${loan.scenario}" aria-label="Scenario" placeholder="REPRESENTATION"/></td>
+            <td><sl:input th:name="|loans[${row.index}].loanStatus|" th:value="${loan.loanStatus}" aria-label="Loan status" placeholder="optional"/></td>
+            <td data-align="end">
+                <sl:button variant="ghost" size="icon-sm" aria-label="Remove loan" hx-include="#loan-form"
+                           hx-target="#loan-list" hx-swap="outerHTML" th:hx-post="@{/simulation/loans/remove(index=${row.index})}">
+                    <sl:icon name="x"/>
+                </sl:button>
             </td>
         </tr>
         </tbody>
-    </table>
-    <button type="button" class="row-button add-loan" hx-include="#loan-form" hx-target="#loan-list" hx-swap="outerHTML"
-            th:attr="hx-post=@{/simulation/loans/add}">Add loan</button>
+    </sl:table>
+    <div style="margin-top: 0.75rem">
+        <sl:button variant="outline" size="sm" hx-include="#loan-form" hx-target="#loan-list" hx-swap="outerHTML"
+                   th:hx-post="@{/simulation/loans/add}">
+            <sl:icon name="plus"/> Add loan
+        </sl:button>
+    </div>
 </div>
 
 <!-- What is wrong with the loans, shown in place of a result -->
