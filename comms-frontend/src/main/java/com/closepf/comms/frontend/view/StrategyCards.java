@@ -15,10 +15,10 @@ public final class StrategyCards {
 
     /** One card per strategy, in the order of the book. */
     public static List<StrategyCard> from(StrategyBook book) {
-        return book.strategies().stream().map(StrategyCards::cardFor).toList();
+        return book.strategies().stream().map(StrategyCards::of).toList();
     }
 
-    private static StrategyCard cardFor(Strategy strategy) {
+    public static StrategyCard of(Strategy strategy) {
         List<Communication> communications = strategy.sequence().communications();
         int lastDay = communications.getLast().day();
         List<TimelineStep> steps = communications.stream()
@@ -28,7 +28,7 @@ public final class StrategyCards {
     }
 
     /** Sorted by attribute, so the badges always appear in the same order. */
-    private static List<Condition> conditionsOf(Strategy strategy) {
+    public static List<Condition> conditionsOf(Strategy strategy) {
         return strategy.criteria().conditions().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.naturalOrder()))
                 .map(entry -> new Condition(entry.getKey(), entry.getValue()))

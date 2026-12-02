@@ -12,6 +12,12 @@
         a communication is overdue when its due date is before today.
     </p>
 
+    <sl:alert th:if="${strategiesChanged}" class="simulation-section">
+        <sl:alert-description>
+            Using the strategies you edited on the Strategies page. Reset them there to go back to the configuration.
+        </sl:alert-description>
+    </sl:alert>
+
     <form id="loan-form" th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
         <sl:card class="simulation-section">
             <sl:card-header>

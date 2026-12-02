@@ -19,13 +19,13 @@ class SimulationTest {
 
     private static final LocalDate ANCHOR = LocalDate.of(2026, 12, 1);
 
-    private final Simulation simulation = new Simulation(
-            new StrategyBook(List.of(new Strategy("representation",
-                    new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
-                    new Sequence(List.of(
-                            new Communication("REP-1", Channel.LETTER, 3, "T1"),
-                            new Communication("REP-2", Channel.LETTER, 10, "T2")))))),
-            List.of(new PaidOffLoanRule()));
+    private static final StrategyBook BOOK = new StrategyBook(List.of(new Strategy("representation",
+            new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
+            new Sequence(List.of(
+                    new Communication("REP-1", Channel.LETTER, 3, "T1"),
+                    new Communication("REP-2", Channel.LETTER, 10, "T2"))))));
+
+    private final Simulation simulation = new Simulation(List.of(new PaidOffLoanRule()));
 
     private static Candidate candidate(String loanNumber, Map<String, String> attributes) {
         return new Candidate(new LoanReference(loanNumber, "01"), ANCHOR, "AUTOMATED_UNPAIDS", attributes);
@@ -37,7 +37,7 @@ class SimulationTest {
 
     @Test
     void aPlannedLoanShowsItsStrategyAndEachCommunicationWithItsDueDate() {
-        var result = simulation.run(List.of(candidate("1001", representation())), LocalDate.of(2026, 12, 1));
+        var result = simulation.run(BOOK, List.of(candidate("1001", representation())), LocalDate.of(2026, 12, 1));
 
         assertEquals(new SimulationResult(List.of(
                 new ResultRow("1001/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.PLANNED, "representation", List.of(
@@ -47,7 +47,7 @@ class SimulationTest {
 
     @Test
     void aStepDueBeforeTodayIsOverdueButOneDueTodayIsNot() {
-        var result = simulation.run(List.of(candidate("1001", representation())), LocalDate.of(2026, 12, 11));
+        var result = simulation.run(BOOK, List.of(candidate("1001", representation())), LocalDate.of(2026, 12, 11));
 
         assertEquals(List.of(
                 new PlannedStep("REP-1", Channel.LETTER, LocalDate.of(2026, 12, 4), true),
@@ -62,7 +62,7 @@ class SimulationTest {
         var unknown = candidate("1003", Map.of("context", "PL", "scenario", "SOMETHING_NEW"));
         var again = candidate("1001", representation());
 
-        var result = simulation.run(List.of(planned, paidOff, unknown, again), LocalDate.of(2026, 12, 1));
+        var result = simulation.run(BOOK, List.of(planned, paidOff, unknown, again), LocalDate.of(2026, 12, 1));
 
         assertEquals(new SimulationResult(List.of(
                 new ResultRow("1001/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.PLANNED, "representation", List.of(
@@ -80,6 +80,19 @@ class SimulationTest {
         var loans = List.of(candidate("1001", representation()));
         var today = LocalDate.of(2026, 12, 1);
 
-        assertEquals(simulation.run(loans, today), simulation.run(loans, today));
+        assertEquals(simulation.run(BOOK, loans, today), simulation.run(BOOK, loans, today));
+    }
+
+    @Test
+    void itPlansWithTheStrategiesItIsGivenNotAFixedBook() {
+        var slower = new StrategyBook(List.of(new Strategy("representation",
+                new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
+                new Sequence(List.of(new Communication("REP-1", Channel.EMAIL, 7, "T9"))))));
+
+        var result = simulation.run(slower, List.of(candidate("1001", representation())), LocalDate.of(2026, 12, 1));
+
+        assertEquals(new SimulationResult(List.of(
+                new ResultRow("1001/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.PLANNED, "representation", List.of(
+                        new PlannedStep("REP-1", Channel.EMAIL, LocalDate.of(2026, 12, 8), false))))), result);
     }
 }

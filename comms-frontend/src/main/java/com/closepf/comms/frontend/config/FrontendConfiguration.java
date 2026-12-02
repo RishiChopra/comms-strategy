@@ -1,12 +1,13 @@
 package com.closepf.comms.frontend.config;
 
+import com.closepf.comms.frontend.edit.StrategyDraft;
 import com.closepf.comms.frontend.simulation.PaidOffLoanRule;
 import com.closepf.comms.frontend.simulation.Simulation;
-import com.closepf.comms.strategy.StrategyBook;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.context.annotation.SessionScope;
 
 @Configuration
 class FrontendConfiguration {
@@ -16,9 +17,16 @@ class FrontendConfiguration {
         return Clock.systemDefaultZone();
     }
 
-    /** Uses the same strategy book as the batch jobs, and a stand-in rule until the real rules exist. */
+    /** A stand-in rule until the real rules exist. The strategies come with each run. */
     @Bean
-    Simulation simulation(StrategyBook book) {
-        return new Simulation(book, List.of(new PaidOffLoanRule()));
+    Simulation simulation() {
+        return new Simulation(List.of(new PaidOffLoanRule()));
+    }
+
+    /** Edits are kept per browser session, in memory only. */
+    @Bean
+    @SessionScope
+    StrategyDraft strategyDraft() {
+        return new StrategyDraft();
     }
 }

@@ -11,43 +11,76 @@
         counted from the anchor date (the unpaid received date or the loan cancelled date).
     </p>
 
+    <form id="strategy-form" th:attr="hx-post=@{/strategies/edit}" hx-trigger="change" hx-target="#strategy-list" hx-swap="outerHTML">
+        <div id="strategy-list" th:replace="~{strategies :: list}"></div>
+    </form>
+</main>
+<!-- The strategies. A change posts the whole form and this list is put back in its place, checked by the real rules -->
+<div id="strategy-list" th:fragment="list">
+    <div class="edit-bar" th:if="${changed}">
+        <sl:alert>
+            <sl:alert-description>
+                You have edited the strategies. This is kept for your browser session only, in memory; the configuration is not changed.
+            </sl:alert-description>
+        </sl:alert>
+        <sl:button variant="outline" size="sm" hx-target="#strategy-list" hx-swap="outerHTML" th:hx-post="@{/strategies/reset}">
+            Reset to configuration
+        </sl:button>
+    </div>
+
     <div class="strategy-grid">
-        <th:block th:each="card : ${cards}">
+        <th:block th:each="strategy, s : ${strategies}">
             <sl:card>
                 <sl:card-header>
-                    <sl:card-title level="2" th:text="${card.name}">strategy-name</sl:card-title>
+                    <sl:card-title level="2" th:text="${strategy.name}">strategy-name</sl:card-title>
                     <sl:card-description>Applies to loans where</sl:card-description>
                 </sl:card-header>
                 <sl:card-content>
                     <div class="badges">
-                        <th:block th:each="condition : ${card.conditions}">
+                        <th:block th:each="condition : ${strategy.conditions}">
                             <sl:badge variant="outline" th:text="${condition.attribute + ': ' + condition.value}">scenario: REPRESENTATION</sl:badge>
                         </th:block>
                     </div>
 
-                    <div class="timeline">
-                        <div class="timeline-step" th:each="step : ${card.steps}"
+                    <sl:alert variant="destructive" th:if="${!strategy.problems.isEmpty()}" class="simulation-section">
+                        <sl:alert-description>
+                            <ul class="problems">
+                                <li th:each="problem : ${strategy.problems}" th:text="${problem}">Communication REP-2 must come on a later day than REP-1</li>
+                            </ul>
+                        </sl:alert-description>
+                    </sl:alert>
+
+                    <div class="timeline" th:if="${!strategy.timeline.isEmpty()}">
+                        <div class="timeline-step" th:each="step : ${strategy.timeline}"
                              th:style="'left:' + ${step.offsetPercent} + '%'">
                             <div class="timeline-dot"></div>
                             <div class="timeline-label" th:text="'Day ' + ${step.day}">Day 3</div>
                         </div>
                     </div>
 
-                    <sl:table>
+                    <sl:table class="simulation-section">
                         <thead>
                         <tr>
-                            <th>Day</th>
-                            <th>Code</th>
-                            <th>Channel</th>
+                            <th style="width: 6rem">Day</th>
+                            <th style="width: 5rem">Code</th>
+                            <th style="width: 8rem">Channel</th>
                             <th>Template</th>
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="step : ${card.steps}">
-                            <td th:text="${step.day}">3</td>
-                            <td th:text="${step.code}">REP-1</td>
-                            <td><sl:badge th:text="${step.channel}">LETTER</sl:badge></td>
-                            <td th:text="${step.template}">PL_REP_1</td>
+                        <tr th:each="row, r : ${strategy.rows}">
+                            <td><sl:input type="number" min="0" th:id="|strategy-${s.index}-step-${r.index}-day|"
+                                          th:name="|strategies[${s.index}].steps[${r.index}].day|" th:value="${row.day}" aria-label="Day"/></td>
+                            <td th:text="${row.code}">REP-1</td>
+                            <td>
+                                <sl:native-select th:id="|strategy-${s.index}-step-${r.index}-channel|"
+                                                  th:name="|strategies[${s.index}].steps[${r.index}].channel|" aria-label="Channel">
+                                    <option th:each="channel : ${channels}" th:value="${channel}" th:text="${channel}"
+                                            th:selected="${channel.name() == row.channel}">LETTER</option>
+                                </sl:native-select>
+                            </td>
+                            <td><sl:input th:id="|strategy-${s.index}-step-${r.index}-template|"
+                                          th:name="|strategies[${s.index}].steps[${r.index}].template|" th:value="${row.template}" aria-label="Template"/></td>
                         </tr>
                         </tbody>
                     </sl:table>
@@ -55,6 +88,6 @@
             </sl:card>
         </th:block>
     </div>
-</main>
+</div>
 </body>
 </html>

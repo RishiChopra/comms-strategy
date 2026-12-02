@@ -20,14 +20,17 @@ import java.util.TreeMap;
  * Runs the real eligibility run over some loans, entirely in memory, and describes what happened to each one. Every run
  * starts with an empty entry store, so nothing carries over from one run to the next.
  */
-public record Simulation(StrategyBook book, List<EligibilityRule> rules) {
+public record Simulation(List<EligibilityRule> rules) {
 
     public Simulation {
         rules = List.copyOf(rules);
     }
 
-    /** {@code today} only decides which planned steps are marked overdue; planning itself never looks at it. */
-    public SimulationResult run(List<Candidate> candidates, LocalDate today) {
+    /**
+     * Uses the strategies it is given, so the presenter's edited strategies can be tried without changing the configuration.
+     * {@code today} only decides which planned steps are marked overdue; planning itself never looks at it.
+     */
+    public SimulationResult run(StrategyBook book, List<Candidate> candidates, LocalDate today) {
         var run = new EligibilityRun(candidates::stream, new Planner(book), rules, new InMemoryEntryStore());
         return new SimulationResult(run.run().outcomes().stream().map(outcome -> rowOf(outcome, today)).toList());
     }
