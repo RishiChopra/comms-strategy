@@ -25,8 +25,8 @@ public final class StrategyYaml {
         for (Strategy strategy : book.strategies()) {
             yaml.append("    - name: ").append(scalar(strategy.name())).append('\n');
             yaml.append("      criteria:\n");
-            new TreeMap<>(strategy.criteria().conditions()).forEach((attribute, value) ->
-                    yaml.append("        ").append(scalar(attribute)).append(": ").append(scalar(value)).append('\n'));
+            new TreeMap<>(strategy.criteria().conditions()).forEach((attribute, v) ->
+                    yaml.append("        ").append(scalar(attribute)).append(": ").append(scalar(v)).append('\n'));
             yaml.append("      sequence:\n");
             strategy.sequence().communications().forEach(communication -> yaml.append(line(communication)));
         }
