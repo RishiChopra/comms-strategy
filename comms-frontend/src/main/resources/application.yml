@@ -1,0 +1,29 @@
+frontend:
+  notice: "Sample configuration: the days, channels and templates below are placeholders until the business confirms them."
+
+# Same shape the batch jobs read. PLACEHOLDER days, channels and templates.
+communication:
+  strategies:
+    - name: pl-representation
+      criteria:
+        context: PL
+        scenario: REPRESENTATION
+      sequence:
+        - { code: REP-1, channel: LETTER, day: 3,  template: PL_REP_1 }
+        - { code: REP-2, channel: LETTER, day: 10, template: PL_REP_2 }
+
+    - name: pl-technical-default
+      criteria:
+        context: PL
+        scenario: TECHNICAL_DEFAULT
+      sequence:
+        - { code: TD-1, channel: LETTER, day: 5,  template: PL_TD_1 }
+        - { code: TD-2, channel: LETTER, day: 14, template: PL_TD_2 }
+
+    - name: pl-no-dd-mandate
+      criteria:
+        context: PL
+        scenario: NO_DD_MANDATE
+      sequence:
+        - { code: MAN-1, channel: LETTER, day: 2,  template: PL_MAN_1 }
+        - { code: MAN-2, channel: LETTER, day: 12, template: PL_MAN_2 }

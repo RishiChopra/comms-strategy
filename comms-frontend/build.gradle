@@ -1,0 +1,18 @@
+// The business-facing web app: view the strategies, later edit them and simulate what the eligibility run would do.
+// Spring Boot + Thymeleaf (server-rendered pages), htmx (later) and Tailwind (pre-built CSS, see package.json).
+// Use the Spring Boot version you run; the BOM supplies the versions of everything below.
+plugins {
+    id 'org.springframework.boot' version '4.1.0'
+}
+
+dependencies {
+    implementation project(':comms-core')
+    implementation project(':comms-spring')
+
+    implementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
+    testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}

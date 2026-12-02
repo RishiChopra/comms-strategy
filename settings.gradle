@@ -1,2 +1,3 @@
 rootProject.name = 'comms-strategy'
 include 'comms-core', 'comms-eligibility', 'comms-spring'
+include 'comms-frontend'

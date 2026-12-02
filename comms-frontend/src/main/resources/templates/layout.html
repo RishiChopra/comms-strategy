@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">Communications</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased">
+<header class="border-b border-border">
+    <div class="mx-auto flex max-w-6xl items-center px-6 py-4">
+        <span class="text-lg font-semibold tracking-tight">Communications</span>
+    </div>
+</header>
+<div th:if="${notice != null and !notice.isBlank()}"
+     class="border-b border-border bg-warning px-6 py-2 text-center text-sm text-warning-foreground"
+     th:text="${notice}">Notice</div>
+<th:block th:replace="${content}"></th:block>
+</body>
+</html>
