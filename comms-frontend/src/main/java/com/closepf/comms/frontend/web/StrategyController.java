@@ -51,6 +51,14 @@ class StrategyController {
         return "strategies :: list";
     }
 
+    /** The minus button of a row: keeps what was typed and removes that communication (both positions start at 0). */
+    @PostMapping("/strategies/{strategy}/communications/{step}/remove")
+    String removeCommunication(@PathVariable int strategy, @PathVariable int step, StrategyEdits edits, Model model) {
+        draft.removeCommunication(book, edits, strategy, step);
+        showStrategies(model);
+        return "strategies :: list";
+    }
+
     @PostMapping("/strategies/reset")
     String reset(Model model) {
         draft.reset();

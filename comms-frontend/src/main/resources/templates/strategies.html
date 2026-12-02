@@ -17,6 +17,13 @@
 </main>
 <!-- The strategies. A change posts the whole form and this list is put back in its place, checked by the real rules -->
 <div id="strategy-list" th:fragment="list">
+    <div class="toolbar">
+        <sl:button variant="outline" size="sm" hx-target="#export" hx-swap="outerHTML" th:hx-get="@{/strategies/export}">
+            Export YAML
+        </sl:button>
+    </div>
+    <div id="export"></div>
+
     <div class="edit-bar" th:if="${changed}">
         <sl:alert>
             <sl:alert-description>
@@ -65,6 +72,7 @@
                             <th style="width: 5rem">Code</th>
                             <th style="width: 8rem">Channel</th>
                             <th>Template</th>
+                            <th style="width: 3rem" aria-label="Remove"></th>
                         </tr>
                         </thead>
                         <tbody>
@@ -84,6 +92,13 @@
                             </td>
                             <td><sl:input th:id="|strategy-${s.index}-step-${r.index}-template|"
                                           th:name="|strategies[${s.index}].steps[${r.index}].template|" th:value="${row.template}" aria-label="Template"/></td>
+                            <td>
+                                <sl:button th:if="${strategy.rows.size() > 1}" variant="ghost" size="icon-sm" aria-label="Remove communication"
+                                           hx-include="#strategy-form" hx-target="#strategy-list" hx-swap="outerHTML"
+                                           th:hx-post="@{/strategies/{strategy}/communications/{step}/remove(strategy=${s.index},step=${r.index})}">
+                                    <sl:icon name="x"/>
+                                </sl:button>
+                            </td>
                         </tr>
                         </tbody>
                     </sl:table>
@@ -98,6 +113,28 @@
                 </sl:card-content>
             </sl:card>
         </th:block>
+    </div>
+</div>
+<!-- The export panel: the configuration file for the strategies as they are now, or why there is none -->
+<div id="export" th:fragment="export">
+    <sl:alert variant="destructive" th:if="${yaml == null}" class="simulation-section">
+        <sl:alert-description>
+            There is nothing to export until these are fixed:
+            <ul class="problems">
+                <li th:each="problem : ${problems}" th:text="${problem}">pl-representation: Communication REP-2 must come on a later day than REP-1</li>
+            </ul>
+        </sl:alert-description>
+    </sl:alert>
+    <div th:if="${yaml != null}" class="simulation-section">
+        <p class="page-intro">Replace the communication section of the configuration file with this, review it and commit it.</p>
+        <pre id="export-yaml" class="export-yaml" th:text="${yaml}">communication:</pre>
+        <div class="toolbar">
+            <sl:button variant="outline" size="sm"
+                       onclick="navigator.clipboard.writeText(document.getElementById('export-yaml').textContent)">
+                Copy
+            </sl:button>
+            <a th:href="@{/strategies/communications.yml}" download="communications.yml" class="export-download">Download communications.yml</a>
+        </div>
     </div>
 </div>
 </body>

@@ -134,6 +134,91 @@ class StrategyControllerTest {
     }
 
     @Test
+    void theMinusButtonRemovesThatCommunicationAndKeepsWhatWasTypedInTheRest() throws Exception {
+        var response = post("/strategies/0/communications/0/remove", join(step(0, 0, "REP-1", "LETTER", "4", "PL_REP_1"), step(0, 1, "REP-2", "EMAIL", "12", "PL_REP_2")));
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "REP-2", "value=\"12\"", "value=\"EMAIL\"", "You have edited the strategies");
+        assertFalse(response.body().contains("strategies[0].steps[1].day"));
+        assertFalse(response.body().contains("value=\"PL_REP_1\""));
+    }
+
+    @Test
+    void aRemovedCommunicationIsNotPlannedByTheSimulation() throws Exception {
+        post("/strategies/0/communications/1/remove");
+
+        var response = post("/simulation/run", ONE_LOAN);
+
+        assertContainsAll(response.body(), "Planned", "REP-1");
+        assertFalse(response.body().contains("REP-2"));
+    }
+
+    @Test
+    void theLastCommunicationOfAStrategyCannotBeRemoved() throws Exception {
+        var response = post("/strategies/0/communications/0/remove", step(0, 0, "REP-1", "LETTER", "3", "PL_REP_1"));
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "strategies[0].steps[0].day", "REP-1");
+    }
+
+    @Test
+    void theExportShowsTheConfiguredStrategiesAsYamlWithCopyAndDownload() throws Exception {
+        var response = get("/strategies/export");
+
+        assertEquals(200, response.statusCode());
+        assertContainsAll(response.body(), "id=\"export-yaml\"", "communication:", "- name: pl-representation",
+                "{ code: REP-1, channel: LETTER, day: 3, template: PL_REP_1 }", "Copy", "Download communications.yml");
+    }
+
+    @Test
+    void theExportCarriesTheEditsAndLeavesOutARemovedCommunication() throws Exception {
+        post("/strategies/edit", join(step(0, 0, "REP-1", "EMAIL", "5", "PL_REP_1")));
+
+        var response = get("/strategies/export");
+
+        assertContainsAll(response.body(), "{ code: REP-1, channel: EMAIL, day: 5, template: PL_REP_1 }");
+        assertFalse(response.body().contains("REP-2"));
+    }
+
+    @Test
+    void anInvalidDraftHasNothingToExportAndSaysWhy() throws Exception {
+        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
+
+        var response = get("/strategies/export");
+
+        assertContainsAll(response.body(), "There is nothing to export",
+                "pl-representation: Communication REP-2 must come on a later day than REP-1");
+        assertFalse(response.body().contains("export-yaml"));
+    }
+
+    @Test
+    void theDownloadIsAnAttachmentCalledCommunicationsYml() throws Exception {
+        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "4", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "11", "PL_REP_2")));
+
+        var response = get("/strategies/communications.yml");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Disposition").orElse("").contains("communications.yml"));
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/yaml"));
+        assertContainsAll(response.body(), "{ code: REP-1, channel: LETTER, day: 4, template: PL_REP_1 }");
+    }
+
+    @Test
+    void theDownloadIsRefusedWhileTheStrategiesAreInvalid() throws Exception {
+        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
+
+        var response = get("/strategies/communications.yml");
+
+        assertEquals(409, response.statusCode());
+        assertContainsAll(response.body(), "pl-representation: Communication REP-2 must come on a later day than REP-1");
+    }
+
+    @Test
+    void thePageOffersTheExportButton() throws Exception {
+        assertContainsAll(get("/strategies").body(), "Export YAML", "id=\"export\"");
+    }
+
+    @Test
     void resetGoesBackToTheConfiguration() throws Exception {
         post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "20", "PL_REP_2")));
 

@@ -9,11 +9,12 @@ import com.closepf.comms.strategy.StrategyBook;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Applies typed values to the configured strategies and checks them with the real rules: it builds the real
  * {@link Communication} and {@link Sequence}, so the messages are the core's own and the rules cannot drift.
- * Only the channel, day and template can change; the code and the criteria always stay as configured.
+ * The criteria always stay as configured; a strategy's communications can be edited, added and removed.
  */
 public final class StrategyEditor {
 
@@ -43,22 +44,16 @@ public final class StrategyEditor {
     }
 
     /**
-     * The typed value where there is one, otherwise the configured value. Typed communications beyond the configured ones
-     * are the ones the presenter added, and they bring their own code.
+     * What the presenter typed for a strategy is exactly its communications, each with its own code, so a communication can
+     * be added or removed anywhere. A strategy with nothing typed shows its configured communications.
      */
     private static List<StepRow> rowsOf(Strategy strategy, List<StepEdit> typed) {
-        List<Communication> communications = strategy.sequence().communications();
-        List<StepRow> rows = new ArrayList<>();
-        for (int j = 0; j < communications.size(); j++) {
-            Communication c = communications.get(j);
-            StepEdit edit = j < typed.size() ? typed.get(j) : new StepEdit(c.code(), c.channel().name(), String.valueOf(c.day()), c.template());
-            rows.add(new StepRow(c.code(), edit.channel(), edit.day(), edit.template()));
+        if (typed.isEmpty()) {
+            return strategy.sequence().communications().stream()
+                    .map(c -> new StepRow(c.code(), c.channel().name(), String.valueOf(c.day()), c.template()))
+                    .toList();
         }
-        for (int j = communications.size(); j < typed.size(); j++) {
-            StepEdit added = typed.get(j);
-            rows.add(new StepRow(added.code(), added.channel(), added.day(), added.template()));
-        }
-        return rows;
+        return typed.stream().map(step -> new StepRow(step.code(), step.channel(), step.day(), step.template())).toList();
     }
 
     /**
@@ -67,6 +62,23 @@ public final class StrategyEditor {
      * They are only a starting point for the presenter to change. An unknown strategy position changes nothing.
      */
     public static StrategyEdits addCommunication(StrategyBook original, StrategyEdits edits, int strategyIndex) {
+        return changing(original, edits, strategyIndex, steps -> steps.add(continuing(steps)));
+    }
+
+    /**
+     * Removes the communication at this position (starting at 0) from a strategy, keeping everything else typed so far.
+     * A strategy always keeps at least one communication, and a position that does not exist changes nothing.
+     */
+    public static StrategyEdits removeCommunication(StrategyBook original, StrategyEdits edits, int strategyIndex, int stepIndex) {
+        return changing(original, edits, strategyIndex, steps -> {
+            if (steps.size() > 1 && stepIndex >= 0 && stepIndex < steps.size()) {
+                steps.remove(stepIndex);
+            }
+        });
+    }
+
+    /** Spells out every strategy's communications as typed, changes the one at {@code strategyIndex}, and keeps the rest. */
+    private static StrategyEdits changing(StrategyBook original, StrategyEdits edits, int strategyIndex, Consumer<List<StepEdit>> change) {
         if (strategyIndex < 0 || strategyIndex >= original.strategies().size()) {
             return edits;
         }
@@ -76,16 +88,16 @@ public final class StrategyEditor {
             List<StepEdit> steps = new ArrayList<>();
             current.get(i).rows().forEach(row -> steps.add(new StepEdit(row.code(), row.channel(), row.day(), row.template())));
             if (i == strategyIndex) {
-                steps.add(continuing(current.get(i).rows()));
+                change.accept(steps);
             }
             all.add(new StrategyEdit(steps));
         }
         return new StrategyEdits(all);
     }
 
-    private static StepEdit continuing(List<StepRow> rows) {
-        StepRow last = rows.getLast();
-        List<String> codes = rows.stream().map(StepRow::code).toList();
+    private static StepEdit continuing(List<StepEdit> steps) {
+        StepEdit last = steps.getLast();
+        List<String> codes = steps.stream().map(StepEdit::code).toList();
         String code = NextInSeries.of(last.code());
         while (codes.contains(code)) {
             code = NextInSeries.of(code);

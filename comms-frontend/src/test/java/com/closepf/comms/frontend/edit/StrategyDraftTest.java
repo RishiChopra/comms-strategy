@@ -18,7 +18,7 @@ class StrategyDraftTest {
             new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
             new Sequence(List.of(new Communication("A", Channel.LETTER, 3, "T"))))));
 
-    private static final StrategyEdits LATER = new StrategyEdits(List.of(new StrategyEdit(List.of(new StepEdit("", "LETTER", "9", "T")))));
+    private static final StrategyEdits LATER = new StrategyEdits(List.of(new StrategyEdit(List.of(new StepEdit("A", "LETTER", "9", "T")))));
 
     private final StrategyDraft draft = new StrategyDraft();
 
@@ -45,6 +45,20 @@ class StrategyDraftTest {
 
         assertEquals(List.of(new StepRow("A", "LETTER", "3", "T"), new StepRow("A-2", "LETTER", "10", "T-2")),
                 draft.current(BOOK).strategies().getFirst().rows());
+
+        draft.reset();
+
+        assertEquals(List.of(new StepRow("A", "LETTER", "3", "T")), draft.current(BOOK).strategies().getFirst().rows());
+    }
+
+    @Test
+    void aRemovedCommunicationIsKeptUntilReset() {
+        var typed = new StrategyEdits(List.of(new StrategyEdit(List.of(
+                new StepEdit("A", "LETTER", "3", "T"), new StepEdit("A-2", "LETTER", "10", "T-2")))));
+
+        draft.removeCommunication(BOOK, typed, 0, 0);
+
+        assertEquals(List.of(new StepRow("A-2", "LETTER", "10", "T-2")), draft.current(BOOK).strategies().getFirst().rows());
 
         draft.reset();
 

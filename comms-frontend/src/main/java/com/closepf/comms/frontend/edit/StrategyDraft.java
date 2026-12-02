@@ -23,6 +23,11 @@ public class StrategyDraft {
         this.edits = StrategyEditor.addCommunication(original, typed, strategyIndex);
     }
 
+    /** Removes a communication from the strategy at this position, keeping what was typed. The last one cannot be removed. */
+    public void removeCommunication(StrategyBook original, StrategyEdits typed, int strategyIndex, int stepIndex) {
+        this.edits = StrategyEditor.removeCommunication(original, typed, strategyIndex, stepIndex);
+    }
+
     public void reset() {
         this.edits = StrategyEdits.none();
     }
