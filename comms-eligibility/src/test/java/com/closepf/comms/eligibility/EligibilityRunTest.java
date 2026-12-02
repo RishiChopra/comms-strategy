@@ -16,6 +16,7 @@ import com.closepf.comms.strategy.StrategyBook;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,15 @@ class EligibilityRunTest {
     }
 
     private EligibilityReport run(Candidate... candidates) {
-        return new EligibilityRun(() -> Stream.of(candidates), planner).run();
+        return run(List.of(), candidates);
+    }
+
+    private EligibilityReport run(List<EligibilityRule> rules, Candidate... candidates) {
+        return new EligibilityRun(() -> Stream.of(candidates), planner, rules).run();
+    }
+
+    private static EligibilityRule skipLoan(String loanNumber, String reason) {
+        return candidate -> candidate.loan().loanNumber().equals(loanNumber) ? Optional.of(reason) : Optional.empty();
     }
 
     @Test
@@ -73,8 +82,55 @@ class EligibilityRunTest {
         var closed = new AtomicBoolean(false);
         CandidateSource source = () -> Stream.of(candidate("1001", "REPRESENTATION")).onClose(() -> closed.set(true));
 
-        new EligibilityRun(source, planner).run();
+        new EligibilityRun(source, planner, List.of()).run();
 
         assertTrue(closed.get());
+    }
+
+    @Test
+    void aCandidateThatARuleRefusesIsSkippedWithTheReasonAndNothingIsPlanned() {
+        var refused = candidate("1002", "REPRESENTATION");
+
+        var report = run(List.of(skipLoan("1002", "claim received")), candidate("1001", "REPRESENTATION"), refused);
+
+        assertEquals(List.of(new SkippedCandidate(refused, "claim received")), report.skipped());
+        assertEquals(List.of("1001", "1001"), report.planned().stream().map(e -> e.loan().loanNumber()).toList());
+    }
+
+    @Test
+    void theFirstRuleToRefuseDecidesAndLaterRulesAreNotAsked() {
+        var asked = new AtomicBoolean(false);
+        EligibilityRule second = candidate -> {
+            asked.set(true);
+            return Optional.of("second reason");
+        };
+
+        var report = run(List.of(skipLoan("1001", "first reason"), second), candidate("1001", "REPRESENTATION"));
+
+        assertEquals("first reason", report.skipped().get(0).reason());
+        assertTrue(!asked.get());
+    }
+
+    @Test
+    void aCandidateEveryRulePassesIsPlanned() {
+        var report = run(List.of(skipLoan("9999", "never matches")), candidate("1001", "REPRESENTATION"));
+
+        assertTrue(report.skipped().isEmpty());
+        assertEquals(2, report.planned().size());
+    }
+
+    @Test
+    void rulesAreNotAskedAboutACandidateWithNoStrategy() {
+        var asked = new AtomicBoolean(false);
+        EligibilityRule rule = candidate -> {
+            asked.set(true);
+            return Optional.of("refused");
+        };
+
+        var report = run(List.of(rule), candidate("1001", "NO_DD_MANDATE"));
+
+        assertEquals(1, report.withoutStrategy().size());
+        assertTrue(report.skipped().isEmpty());
+        assertTrue(!asked.get());
     }
 }
