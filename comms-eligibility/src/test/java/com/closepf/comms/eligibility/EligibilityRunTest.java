@@ -56,6 +56,10 @@ class EligibilityRunTest {
         return Stream.concat(first.stream(), second.stream()).toList();
     }
 
+    private static EligibilityReport report(List<PlannedEntry> planned, List<SkippedCandidate> skipped, List<Candidate> withoutStrategy) {
+        return new EligibilityReport(planned, skipped, withoutStrategy, List.of());
+    }
+
     private EligibilityReport run(Candidate... candidates) {
         return run(List.of(), candidates);
     }
@@ -72,7 +76,7 @@ class EligibilityRunTest {
     void plansEveryCommunicationOfEveryCandidate() {
         var report = run(candidate("1001", "REPRESENTATION"), candidate("1002", "REPRESENTATION"));
 
-        assertEquals(new EligibilityReport(
+        assertEquals(report(
                 concat(representationEntries("1001"), representationEntries("1002")), List.of(), List.of()), report);
     }
 
@@ -82,13 +86,13 @@ class EligibilityRunTest {
 
         var report = run(candidate("1001", "REPRESENTATION"), unknown, candidate("1003", "REPRESENTATION"));
 
-        assertEquals(new EligibilityReport(
+        assertEquals(report(
                 concat(representationEntries("1001"), representationEntries("1003")), List.of(), List.of(unknown)), report);
     }
 
     @Test
     void anEmptySourcePlansNothing() {
-        assertEquals(new EligibilityReport(List.of(), List.of(), List.of()), run());
+        assertEquals(report(List.of(), List.of(), List.of()), run());
     }
 
     @Test
@@ -107,7 +111,7 @@ class EligibilityRunTest {
 
         var report = run(List.of(skipLoan("1002", "claim received")), candidate("1001", "REPRESENTATION"), refused);
 
-        assertEquals(new EligibilityReport(
+        assertEquals(report(
                 representationEntries("1001"), List.of(new SkippedCandidate(refused, "claim received")), List.of()), report);
     }
 
@@ -122,7 +126,7 @@ class EligibilityRunTest {
 
         var report = run(List.of(skipLoan("1001", "first reason"), second), refused);
 
-        assertEquals(new EligibilityReport(List.of(), List.of(new SkippedCandidate(refused, "first reason")), List.of()), report);
+        assertEquals(report(List.of(), List.of(new SkippedCandidate(refused, "first reason")), List.of()), report);
         assertFalse(asked.get());
     }
 
@@ -130,7 +134,7 @@ class EligibilityRunTest {
     void aCandidateEveryRulePassesIsPlanned() {
         var report = run(List.of(skipLoan("9999", "never matches")), candidate("1001", "REPRESENTATION"));
 
-        assertEquals(new EligibilityReport(representationEntries("1001"), List.of(), List.of()), report);
+        assertEquals(report(representationEntries("1001"), List.of(), List.of()), report);
     }
 
     @Test
@@ -144,7 +148,7 @@ class EligibilityRunTest {
 
         var report = run(List.of(rule), unknown);
 
-        assertEquals(new EligibilityReport(List.of(), List.of(), List.of(unknown)), report);
+        assertEquals(report(List.of(), List.of(), List.of(unknown)), report);
         assertFalse(asked.get());
     }
 
@@ -171,7 +175,7 @@ class EligibilityRunTest {
 
         var report = run(candidate);
 
-        assertEquals(new EligibilityReport(List.of(),
+        assertEquals(report(List.of(),
                 List.of(new SkippedCandidate(candidate, "already planned for anchor date 2026-12-01")), List.of()), report);
         assertEquals(1, store.saved().size());
     }
@@ -195,7 +199,7 @@ class EligibilityRunTest {
 
         var report = run(candidate, candidate);
 
-        assertEquals(new EligibilityReport(representationEntries("1001"),
+        assertEquals(report(representationEntries("1001"),
                 List.of(new SkippedCandidate(candidate, "already planned for anchor date 2026-12-01")), List.of()), report);
     }
 
@@ -207,5 +211,43 @@ class EligibilityRunTest {
         var report = run(List.of(skipLoan("1001", "claim received")), candidate);
 
         assertEquals(List.of(new SkippedCandidate(candidate, "claim received")), report.skipped());
+    }
+
+    @Test
+    void aRuleThatThrowsFailsOnlyThatCandidateAndTheRunCarriesOn() {
+        var failing = candidate("1002", "REPRESENTATION");
+        EligibilityRule broken = candidate -> {
+            if (candidate.loan().loanNumber().equals("1002")) {
+                throw new IllegalStateException("boom");
+            }
+            return Optional.empty();
+        };
+
+        var report = run(List.of(broken), candidate("1001", "REPRESENTATION"), failing, candidate("1003", "REPRESENTATION"));
+
+        assertEquals(new EligibilityReport(concat(representationEntries("1001"), representationEntries("1003")), List.of(), List.of(),
+                List.of(new FailedCandidate(failing, "java.lang.IllegalStateException: boom"))), report);
+        assertEquals(2, store.saved().size());
+    }
+
+    @Test
+    void aCandidateWhoseSaveFailsIsReportedAsFailedAndNotAsPlanned() {
+        var failing = candidate("1001", "REPRESENTATION");
+        EntryStore brokenStore = new EntryStore() {
+            @Override
+            public boolean alreadyPlanned(Candidate candidate) {
+                return false;
+            }
+
+            @Override
+            public void save(Candidate candidate, List<PlannedEntry> entries) {
+                throw new IllegalStateException("database down");
+            }
+        };
+
+        var report = new EligibilityRun(() -> Stream.of(failing), planner, List.of(), brokenStore).run();
+
+        assertEquals(new EligibilityReport(List.of(), List.of(), List.of(),
+                List.of(new FailedCandidate(failing, "java.lang.IllegalStateException: database down"))), report);
     }
 }

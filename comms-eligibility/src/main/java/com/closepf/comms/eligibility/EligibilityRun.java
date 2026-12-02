@@ -13,7 +13,8 @@ import java.util.stream.Stream;
 /**
  * Takes every candidate the process supplies: finds its strategy, applies the eligibility rules, and plans its
  * communications only if every rule passes and the loan is not already planned for the same anchor date. Planned
- * entries are saved, so running again does not plan them twice.
+ * entries are saved, so running again does not plan them twice. A candidate that fails unexpectedly is reported and
+ * the run carries on with the next one.
  */
 public record EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules, EntryStore store) {
 
@@ -25,6 +26,7 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
         List<PlannedEntry> planned = new ArrayList<>();
         List<SkippedCandidate> skipped = new ArrayList<>();
         List<Candidate> withoutStrategy = new ArrayList<>();
+        List<FailedCandidate> failed = new ArrayList<>();
         try (Stream<Candidate> candidates = source.candidates()) {
             candidates.forEach(candidate -> {
                 try {
@@ -42,10 +44,12 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
                     }
                 } catch (NoApplicableStrategyException e) {
                     withoutStrategy.add(candidate);
+                } catch (RuntimeException e) {
+                    failed.add(new FailedCandidate(candidate, e.toString()));
                 }
             });
         }
-        return new EligibilityReport(planned, skipped, withoutStrategy);
+        return new EligibilityReport(planned, skipped, withoutStrategy, failed);
     }
 
     /** The first rule to refuse the candidate decides; later rules are not asked. */
