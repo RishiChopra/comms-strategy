@@ -31,13 +31,17 @@ class PlannerTest {
             strategy("representation", "REPRESENTATION", 3, 10),
             strategy("technical-default", "TECHNICAL_DEFAULT", 5, 14))));
 
+    private List<PlannedEntry> plan(Candidate candidate) {
+        return planner.plan(candidate, planner.strategyFor(candidate));
+    }
+
     private static Candidate candidate(LoanReference loan, String scenario) {
         return new Candidate(loan, UNPAID_RECEIVED, "UNPAIDS_JOB", Map.of("context", "PL", "scenario", scenario));
     }
 
     @Test
     void plansEveryCommunicationOfTheSelectedSequenceFromTheAnchorDate() {
-        var entries = planner.plan(candidate(new LoanReference("1001", "01"), "REPRESENTATION"));
+        var entries = plan(candidate(new LoanReference("1001", "01"), "REPRESENTATION"));
 
         assertEquals(List.of(LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 11)),
                 entries.stream().map(e -> e.scheduled().dueDate()).toList());
@@ -47,7 +51,7 @@ class PlannerTest {
 
     @Test
     void eachScenarioGetsItsOwnSequence() {
-        var entries = planner.plan(candidate(new LoanReference("1002", "01"), "TECHNICAL_DEFAULT"));
+        var entries = plan(candidate(new LoanReference("1002", "01"), "TECHNICAL_DEFAULT"));
 
         assertEquals(List.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 15)),
                 entries.stream().map(e -> e.scheduled().dueDate()).toList());
@@ -57,7 +61,7 @@ class PlannerTest {
     void everyEntryCarriesTheLoanAndTheStrategyName() {
         var loan = new LoanReference("1003", "02");
 
-        var entries = planner.plan(candidate(loan, "REPRESENTATION"));
+        var entries = plan(candidate(loan, "REPRESENTATION"));
 
         assertEquals(List.of(loan, loan), entries.stream().map(PlannedEntry::loan).toList());
         assertEquals(List.of("representation", "representation"), entries.stream().map(PlannedEntry::strategyName).toList());
@@ -66,7 +70,7 @@ class PlannerTest {
     @Test
     void aCandidateWithNoStrategyIsRefused() {
         assertThrows(NoApplicableStrategyException.class,
-                () -> planner.plan(candidate(new LoanReference("1004", "01"), "NO_DD_MANDATE")));
+                () -> plan(candidate(new LoanReference("1004", "01"), "NO_DD_MANDATE")));
     }
 
     @Test

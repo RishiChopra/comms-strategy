@@ -4,6 +4,7 @@ import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.plan.Planner;
 import com.closepf.comms.strategy.NoApplicableStrategyException;
+import com.closepf.comms.strategy.Strategy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +12,7 @@ import java.util.stream.Stream;
 
 /**
  * Takes every candidate the process supplies: finds its strategy, applies the eligibility rules, and plans its
- * communications unless a rule skips it.
+ * communications only if every rule passes.
  */
 public record EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules) {
 
@@ -26,12 +27,12 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
         try (Stream<Candidate> candidates = source.candidates()) {
             candidates.forEach(candidate -> {
                 try {
-                    List<PlannedEntry> entries = planner.plan(candidate);
+                    Strategy strategy = planner.strategyFor(candidate);
                     Optional<String> reason = firstSkipReason(candidate);
                     if (reason.isPresent()) {
                         skipped.add(new SkippedCandidate(candidate, reason.get()));
                     } else {
-                        planned.addAll(entries);
+                        planned.addAll(planner.plan(candidate, strategy));
                     }
                 } catch (NoApplicableStrategyException e) {
                     withoutStrategy.add(candidate);
