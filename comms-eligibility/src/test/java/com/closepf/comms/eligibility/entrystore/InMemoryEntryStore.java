@@ -1,4 +1,4 @@
-package com.closepf.comms.eligibility;
+package com.closepf.comms.eligibility.entrystore;
 
 import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.LoanReference;
@@ -8,9 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Test stand-in for the Oracle entry table: remembers what was saved, in order. */
-class InMemoryEntryStore implements EntryStore {
+public class InMemoryEntryStore implements EntryStore {
 
-    record Saved(Candidate candidate, List<PlannedEntry> entries) {}
+    public record Saved(Candidate candidate, List<PlannedEntry> entries) {}
 
     private final List<Saved> saved = new ArrayList<>();
 
@@ -26,7 +26,7 @@ class InMemoryEntryStore implements EntryStore {
         saved.add(new Saved(candidate, List.copyOf(entries)));
     }
 
-    List<Saved> saved() {
+    public List<Saved> saved() {
         return List.copyOf(saved);
     }
 }

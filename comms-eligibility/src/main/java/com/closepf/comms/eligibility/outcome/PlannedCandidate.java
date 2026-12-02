@@ -1,4 +1,4 @@
-package com.closepf.comms.eligibility;
+package com.closepf.comms.eligibility.outcome;
 
 import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.PlannedEntry;

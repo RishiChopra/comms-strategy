@@ -1,4 +1,4 @@
-package com.closepf.comms.eligibility;
+package com.closepf.comms.eligibility.rule;
 
 import com.closepf.comms.plan.Candidate;
 import java.util.Optional;

@@ -1,5 +1,10 @@
-package com.closepf.comms.eligibility;
+package com.closepf.comms.eligibility.run;
 
+import com.closepf.comms.eligibility.outcome.CandidateOutcome;
+import com.closepf.comms.eligibility.outcome.FailedCandidate;
+import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
+import com.closepf.comms.eligibility.outcome.PlannedCandidate;
+import com.closepf.comms.eligibility.outcome.SkippedCandidate;
 import com.closepf.comms.plan.PlannedEntry;
 import java.util.List;
 

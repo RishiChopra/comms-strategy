@@ -1,9 +1,18 @@
-package com.closepf.comms.eligibility;
+package com.closepf.comms.eligibility.run;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.closepf.comms.eligibility.entrystore.EntryStore;
+import com.closepf.comms.eligibility.entrystore.InMemoryEntryStore;
+import com.closepf.comms.eligibility.outcome.CandidateOutcome;
+import com.closepf.comms.eligibility.outcome.FailedCandidate;
+import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
+import com.closepf.comms.eligibility.outcome.PlannedCandidate;
+import com.closepf.comms.eligibility.outcome.SkippedCandidate;
+import com.closepf.comms.eligibility.rule.EligibilityRule;
+import com.closepf.comms.eligibility.source.CandidateSource;
 import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.LoanReference;
 import com.closepf.comms.plan.PlannedEntry;

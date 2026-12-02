@@ -1,4 +1,4 @@
-package com.closepf.comms.eligibility;
+package com.closepf.comms.eligibility.source;
 
 import com.closepf.comms.plan.Candidate;
 import java.util.stream.Stream;
