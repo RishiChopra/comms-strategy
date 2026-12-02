@@ -1,0 +1,4 @@
+// The eligibility flow. Plain Java: depends on the core only, never on Spring.
+dependencies {
+    api project(':comms-core')
+}
