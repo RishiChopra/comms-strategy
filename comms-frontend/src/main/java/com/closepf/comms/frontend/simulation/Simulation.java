@@ -1,6 +1,6 @@
 package com.closepf.comms.frontend.simulation;
 
-import com.closepf.comms.eligibility.entrystore.InMemoryEntryStore;
+import com.closepf.comms.eligibility.planstore.InMemoryPlanStore;
 import com.closepf.comms.eligibility.outcome.CandidateOutcome;
 import com.closepf.comms.eligibility.outcome.FailedCandidate;
 import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
@@ -31,7 +31,7 @@ public record Simulation(List<EligibilityRule> rules) {
      * {@code today} only decides which planned steps are marked overdue; planning itself never looks at it.
      */
     public SimulationResult run(StrategyBook book, List<Candidate> candidates, LocalDate today) {
-        var run = new EligibilityRun(candidates::stream, new Planner(book), rules, new InMemoryEntryStore());
+        var run = new EligibilityRun(candidates::stream, new Planner(book), rules, new InMemoryPlanStore());
         return new SimulationResult(run.run().outcomes().stream().map(outcome -> rowOf(outcome, today)).toList());
     }
 

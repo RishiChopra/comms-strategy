@@ -1,6 +1,7 @@
 package com.closepf.comms.eligibility.run;
 
-import com.closepf.comms.eligibility.entrystore.EntryStore;
+import com.closepf.comms.eligibility.planstore.PlanStore;
+import com.closepf.comms.eligibility.planstore.PlanStore.SaveResult;
 import com.closepf.comms.eligibility.outcome.CandidateOutcome;
 import com.closepf.comms.eligibility.outcome.FailedCandidate;
 import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
@@ -31,11 +32,11 @@ public class EligibilityRun {
     private final CandidateSource source;
     private final Planner planner;
     private final List<EligibilityRule> rules;
-    private final EntryStore store;
+    private final PlanStore store;
 
-    public EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules, EntryStore store) {
+    public EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules, PlanStore store) {
         if (source == null || planner == null || rules == null || store == null) {
-            throw new IllegalArgumentException("An eligibility run needs a candidate source, a planner, rules (possibly none) and an entry store");
+            throw new IllegalArgumentException("An eligibility run needs a candidate source, a planner, rules (possibly none) and a plan store");
         }
         if (rules.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("An eligibility rule is missing from the list of rules");
@@ -70,7 +71,7 @@ public class EligibilityRun {
     private CandidateOutcome outcomeOf(Candidate candidate) {
         try {
             Strategy strategy = planner.findStrategy(candidate);
-            Optional<String> plannedUnder = store.plannedStrategy(candidate);
+            Optional<String> plannedUnder = store.plannedStrategy(candidate.loan(), candidate.anchorDate());
             if (plannedUnder.isPresent()) {
                 return alreadyPlanned(candidate, strategy, plannedUnder.get());
             }
@@ -79,9 +80,10 @@ public class EligibilityRun {
                 return new SkippedCandidate(candidate, reason.get());
             }
             List<PlannedEntry> entries = planner.plan(candidate, strategy);
-            return store.saveUnlessPlanned(candidate, entries)
-                    .<CandidateOutcome>map(existing -> alreadyPlanned(candidate, strategy, existing))
-                    .orElseGet(() -> new PlannedCandidate(candidate, entries));
+            return switch (store.save(entries)) {
+                case SaveResult.Saved saved -> new PlannedCandidate(candidate, entries);
+                case SaveResult.AlreadyPlanned existing -> alreadyPlanned(candidate, strategy, existing.strategyName());
+            };
         } catch (NoApplicableStrategyException e) {
             return new NoStrategyCandidate(candidate);
         } catch (RuntimeException e) {

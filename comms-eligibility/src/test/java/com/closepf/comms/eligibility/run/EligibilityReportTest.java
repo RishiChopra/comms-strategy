@@ -27,7 +27,7 @@ class EligibilityReportTest {
     /** The entry for the communication at this position of the non-digital representation pathway. */
     private static PlannedEntry entry(String loanNumber, int position) {
         var communication = Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().get(position);
-        return new PlannedEntry(new LoanReference(loanNumber, "01"), Pathways.NON_DIGITAL_REPRESENTATION.name(),
+        return new PlannedEntry(new LoanReference(loanNumber, "01"), START, "AUTOMATED_UNPAIDS", Pathways.NON_DIGITAL_REPRESENTATION.name(),
                 new ScheduledCommunication(communication, communication.dueOn(START)));
     }
 

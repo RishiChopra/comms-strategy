@@ -6,8 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.closepf.comms.eligibility.entrystore.EntryStore;
-import com.closepf.comms.eligibility.entrystore.InMemoryEntryStore;
+import com.closepf.comms.eligibility.planstore.InMemoryPlanStore;
+import com.closepf.comms.eligibility.planstore.PlanStore;
+import com.closepf.comms.eligibility.planstore.PlanStore.SaveResult;
 import com.closepf.comms.eligibility.outcome.CandidateOutcome;
 import com.closepf.comms.eligibility.outcome.FailedCandidate;
 import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
@@ -41,7 +42,7 @@ class EligibilityRunTest {
 
     private final Planner planner = new Planner(Pathways.BOOK);
 
-    private final InMemoryEntryStore store = new InMemoryEntryStore();
+    private final InMemoryPlanStore store = new InMemoryPlanStore();
 
     private static LoanReference loan(String loanNumber) {
         return new LoanReference(loanNumber, "01");
@@ -62,7 +63,7 @@ class EligibilityRunTest {
     /** Every communication of the strategy, due its day after the start date, as the planner is to produce them. */
     private static List<PlannedEntry> entriesOf(Strategy strategy, String loanNumber, LocalDate startDate) {
         return strategy.sequence().communications().stream()
-                .map(c -> new PlannedEntry(loan(loanNumber), strategy.name(), new ScheduledCommunication(c, c.dueOn(startDate))))
+                .map(c -> new PlannedEntry(loan(loanNumber), startDate, "AUTOMATED_UNPAIDS", strategy.name(), new ScheduledCommunication(c, c.dueOn(startDate))))
                 .toList();
     }
 
@@ -165,12 +166,12 @@ class EligibilityRunTest {
     }
 
     @Test
-    void plannedEntriesAreSavedWithTheCandidate() {
+    void plannedEntriesAreSaved() {
         var candidate = candidate("5000012232", "REPRESENTATION");
 
         run(candidate);
 
-        assertEquals(List.of(new InMemoryEntryStore.Saved(candidate, entriesOf(REPRESENTATION, "5000012232", START))), store.saved());
+        assertEquals(entriesOf(REPRESENTATION, "5000012232", START), store.saved());
     }
 
     @Test
@@ -188,7 +189,7 @@ class EligibilityRunTest {
         var report = run(candidate);
 
         assertEquals(report(new SkippedCandidate(candidate, ALREADY_PLANNED)), report);
-        assertEquals(1, store.saved().size());
+        assertEquals(entriesOf(REPRESENTATION, "5000012232", START), store.saved());
     }
 
     @Test
@@ -200,7 +201,7 @@ class EligibilityRunTest {
 
         var expected = entriesOf(REPRESENTATION, "5000012232", START.plusDays(30));
         assertEquals(report(new PlannedCandidate(later, expected)), report);
-        assertEquals(2, store.saved().size());
+        assertEquals(entriesOf(REPRESENTATION, "5000012232", START).size() * 2, store.saved().size());
     }
 
     @Test
@@ -237,7 +238,7 @@ class EligibilityRunTest {
 
         assertEquals(report(new PlannedCandidate(representation, entriesOf(REPRESENTATION, "5000012232", START)),
                 new FailedCandidate(technicalDefault, new IllegalStateException(CONFLICT))), report);
-        assertEquals(1, store.saved().size());
+        assertEquals(entriesOf(REPRESENTATION, "5000012232", START), store.saved());
     }
 
     @Test
@@ -260,15 +261,15 @@ class EligibilityRunTest {
 
     /** A store whose look finds nothing but whose save finds that another run got there first, as in a real race. */
     private EligibilityReport runWithStoreThatLosesTheRaceTo(String otherRunsStrategy, Candidate candidate) {
-        EntryStore racing = new EntryStore() {
+        PlanStore racing = new PlanStore() {
             @Override
-            public Optional<String> plannedStrategy(Candidate c) {
+            public Optional<String> plannedStrategy(LoanReference loan, LocalDate anchorDate) {
                 return Optional.empty();
             }
 
             @Override
-            public Optional<String> saveUnlessPlanned(Candidate c, List<PlannedEntry> entries) {
-                return Optional.of(otherRunsStrategy);
+            public SaveResult save(List<PlannedEntry> entries) {
+                return new SaveResult.AlreadyPlanned(otherRunsStrategy);
             }
         };
         return new EligibilityRun(() -> Stream.of(candidate), planner, List.of(), racing).run();
@@ -288,20 +289,20 @@ class EligibilityRunTest {
 
         assertEquals(report(planned("5000012232"), new FailedCandidate(failing, new IllegalStateException("boom")),
                 planned("5000012234")), report);
-        assertEquals(2, store.saved().size());
+        assertEquals(entriesOf(REPRESENTATION, "5000012232", START).size() + entriesOf(REPRESENTATION, "5000012234", START).size(), store.saved().size());
     }
 
     @Test
     void aCandidateWhoseSaveFailsIsReportedAsFailedAndNotAsPlanned() {
         var failing = candidate("5000012232", "REPRESENTATION");
-        EntryStore brokenStore = new EntryStore() {
+        PlanStore brokenStore = new PlanStore() {
             @Override
-            public Optional<String> plannedStrategy(Candidate candidate) {
+            public Optional<String> plannedStrategy(LoanReference loan, LocalDate anchorDate) {
                 return Optional.empty();
             }
 
             @Override
-            public Optional<String> saveUnlessPlanned(Candidate candidate, List<PlannedEntry> entries) {
+            public SaveResult save(List<PlannedEntry> entries) {
                 throw new IllegalStateException("database down");
             }
         };
@@ -358,7 +359,7 @@ class EligibilityRunTest {
         var thrown = assertThrows(IllegalStateException.class, () -> new EligibilityRun(source, planner, List.of(), store).run());
 
         assertSame(failure, thrown);
-        assertEquals(2, store.saved().size());
+        assertEquals(entriesOf(REPRESENTATION, "5000012232", START).size() * 2, store.saved().size());
     }
 
     @Test
