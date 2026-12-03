@@ -5,80 +5,106 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.strategy.Channel;
-import com.closepf.comms.strategy.Communication;
-import com.closepf.comms.strategy.Criteria;
-import com.closepf.comms.strategy.Sequence;
+import com.closepf.comms.strategy.Pathways;
 import com.closepf.comms.strategy.Strategy;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/** Converting configuration as written into the core classes, using the real missed-payment pathways. */
 class StrategyBooksTest {
 
-    private static final Map<String, String> CRITERIA = Map.of("context", "PL", "scenario", "REPRESENTATION");
+    private static final Strategy DIGITAL_REPRESENTATION = Pathways.DIGITAL_REPRESENTATION;
+    private static final Map<String, String> CRITERIA = DIGITAL_REPRESENTATION.criteria().conditions();
 
-    private static CommunicationProperties letter(String code, Integer day) {
-        return new CommunicationProperties(code, Channel.POSTAL, day, "T_" + code);
+    /** A strategy written back as configuration would write it: no template for an SMS or an outbound dial. */
+    private static StrategyProperties propertiesOf(Strategy strategy) {
+        return new StrategyProperties(strategy.name(), strategy.criteria().conditions(),
+                strategy.sequence().communications().stream()
+                        .map(c -> new CommunicationProperties(c.code(), c.channel(), c.day(), c.template().isEmpty() ? null : c.template()))
+                        .toList());
+    }
+
+    private static CommunicationProperties email(String code, Integer day, String template) {
+        return new CommunicationProperties(code, Channel.EMAIL, day, template);
     }
 
     private static StrategyProperties strategy(String name, Map<String, String> criteria, CommunicationProperties... communications) {
-        return new StrategyProperties(name, criteria, List.of(communications));
+        return new StrategyProperties(name, criteria, Arrays.asList(communications));
     }
 
     @Test
-    void convertsPropertiesIntoAStrategyBookThatSelectsByAttributes() {
-        var book = StrategyBooks.from(List.of(strategy("pl-representation", CRITERIA, letter("L1", 3), letter("L2", 10))));
+    void everyRealPathwayWrittenAsPropertiesComesBackAsTheSameStrategy() {
+        var book = StrategyBooks.from(Pathways.BOOK.strategies().stream().map(StrategyBooksTest::propertiesOf).toList());
 
-        var selected = book.select(Map.of("context", "PL", "scenario", "REPRESENTATION"));
+        assertEquals(Pathways.BOOK, book);
+    }
 
-        assertEquals(new Strategy("pl-representation",
-                new Criteria(CRITERIA),
-                new Sequence(List.of(
-                        new Communication("L1", Channel.POSTAL, 3, "T_L1"),
-                        new Communication("L2", Channel.POSTAL, 10, "T_L2")))), selected);
+    @Test
+    void theBookSelectsByAttributes() {
+        var book = StrategyBooks.from(List.of(propertiesOf(Pathways.NON_DIGITAL_REPRESENTATION), propertiesOf(DIGITAL_REPRESENTATION)));
+
+        assertEquals(DIGITAL_REPRESENTATION, book.select(Pathways.attributes("REPRESENTATION", "DIGITAL")));
     }
 
     @Test
     void aCommunicationWithoutATemplateIsAcceptedForAnSmsAndRefusedForAnEmail() {
-        var sms = new CommunicationProperties("S1", Channel.SMS, 1, null);
-        var email = new CommunicationProperties("E1", Channel.EMAIL, 1, null);
+        var sms = new CommunicationProperties("MP_DIGI_REP_02", Channel.SMS, 1, null);
+        var withoutTemplate = email("MP_DIGI_REP_01", 1, null);
 
-        var book = StrategyBooks.from(List.of(strategy("pl-representation", CRITERIA, sms)));
+        var book = StrategyBooks.from(List.of(strategy("MP_DIGI_REP", CRITERIA, sms)));
         var e = assertThrows(IllegalArgumentException.class,
-                () -> StrategyBooks.from(List.of(strategy("pl-representation", CRITERIA, email))));
+                () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", CRITERIA, withoutTemplate))));
 
-        assertEquals(new Strategy("pl-representation", new Criteria(CRITERIA),
-                new Sequence(List.of(new Communication("S1", Channel.SMS, 1, null)))), book.select(CRITERIA));
-        assertTrue(e.getMessage().contains("E1 needs a template"));
+        assertEquals(Channel.SMS, book.strategies().getFirst().sequence().communications().getFirst().channel());
+        assertTrue(e.getMessage().contains("MP_DIGI_REP_01 needs a template"));
     }
 
     @Test
     void aMissingDayIsReportedRatherThanReadAsDayZero() {
         var e = assertThrows(IllegalArgumentException.class,
-                () -> StrategyBooks.from(List.of(strategy("pl-representation", CRITERIA, letter("L1", null)))));
+                () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", CRITERIA, email("MP_DIGI_REP_01", null, "CBP-AR-E-MP")))));
 
-        assertTrue(e.getMessage().contains("pl-representation"));
-        assertTrue(e.getMessage().contains("L1 needs a day"));
+        assertTrue(e.getMessage().contains("MP_DIGI_REP"));
+        assertTrue(e.getMessage().contains("MP_DIGI_REP_01 needs a day"));
     }
 
     @Test
     void aStrategyWithoutCommunicationsNamesTheStrategy() {
         var e = assertThrows(IllegalArgumentException.class,
-                () -> StrategyBooks.from(List.of(new StrategyProperties("pl-representation", CRITERIA, null))));
+                () -> StrategyBooks.from(List.of(new StrategyProperties("MP_DIGI_REP", CRITERIA, null))));
 
-        assertTrue(e.getMessage().startsWith("Strategy 'pl-representation'"));
+        assertTrue(e.getMessage().startsWith("Strategy 'MP_DIGI_REP'"));
     }
 
     @Test
     void aStrategyWithoutCriteriaNamesTheStrategy() {
         var e = assertThrows(IllegalArgumentException.class,
-                () -> StrategyBooks.from(List.of(strategy("pl-representation", null, letter("L1", 3)))));
+                () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", null, email("MP_DIGI_REP_01", 1, "CBP-AR-E-MP")))));
 
-        assertTrue(e.getMessage().startsWith("Strategy 'pl-representation'"));
+        assertTrue(e.getMessage().startsWith("Strategy 'MP_DIGI_REP'"));
+    }
+
+    @Test
+    void anEmptyEntryInTheSequenceNamesTheStrategy() {
+        var e = assertThrows(IllegalArgumentException.class,
+                () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", CRITERIA, email("MP_DIGI_REP_01", 1, "CBP-AR-E-MP"), null))));
+
+        assertEquals("Strategy 'MP_DIGI_REP': An entry in the sequence is empty", e.getMessage());
+    }
+
+    @Test
+    void anEmptyEntryAmongTheStrategiesIsRefused() {
+        var e = assertThrows(IllegalArgumentException.class,
+                () -> StrategyBooks.from(Arrays.asList(propertiesOf(DIGITAL_REPRESENTATION), null)));
+
+        assertEquals("An entry under communication.strategies is empty", e.getMessage());
     }
 
     @Test
     void noStrategiesAtAllIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> StrategyBooks.from(null));
+        assertThrows(IllegalArgumentException.class, () -> StrategyBooks.from(List.of()));
     }
 }

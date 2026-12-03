@@ -1,100 +1,104 @@
 package com.closepf.comms.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.closepf.comms.strategy.Channel;
-import com.closepf.comms.strategy.Communication;
-import com.closepf.comms.strategy.Criteria;
-import com.closepf.comms.strategy.NoApplicableStrategyException;
-import com.closepf.comms.strategy.Sequence;
-import com.closepf.comms.strategy.Strategy;
+import com.closepf.comms.strategy.Pathways;
+import com.closepf.comms.strategy.StrategyBook;
 import java.io.IOException;
-import java.util.List;
-import java.util.Map;
+import java.io.UncheckedIOException;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.YamlPropertySourceLoader;
-import org.springframework.core.env.StandardEnvironment;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ClassPathResource;
 
-/** Binds the real YAML file the way Spring Boot does, then checks the strategies it selects. */
+/**
+ * Starts the real Spring configuration over the real {@code communications.yml}, the way a job does, and checks the
+ * promise that a bad configuration stops startup before any data is touched.
+ */
 class CommsConfigurationTest {
 
-    private static CommunicationSettings bind(String resource) throws IOException {
-        var environment = new StandardEnvironment();
-        new YamlPropertySourceLoader().load(resource, new ClassPathResource(resource))
-                .forEach(environment.getPropertySources()::addLast);
-        return new Binder(ConfigurationPropertySources.get(environment))
-                .bind("communication", CommunicationSettings.class).get();
+    /** The one real configuration file, loaded like Spring Boot loads a YAML file. */
+    private static final ApplicationContextInitializer<ConfigurableApplicationContext> REAL_YAML = context -> {
+        try {
+            new YamlPropertySourceLoader().load("communications.yml", new ClassPathResource("communications.yml"))
+                    .forEach(context.getEnvironment().getPropertySources()::addLast);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    };
+
+    private final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(CommsConfiguration.class);
+
+    private static String messagesOf(Throwable failure) {
+        var messages = new StringBuilder();
+        for (Throwable t = failure; t != null; t = t.getCause()) {
+            messages.append(t.getMessage()).append(" | ");
+        }
+        return messages.toString();
     }
 
-    private static Strategy strategy(String name, String scenario, String customerType, Communication... sequence) {
-        return new Strategy(name,
-                new Criteria(Map.of("context", "PL", "scenario", scenario, "customer-type", customerType)),
-                new Sequence(List.of(sequence)));
-    }
-
-    private static Communication email(String code, int day, String template) {
-        return new Communication(code, Channel.EMAIL, day, template);
-    }
-
-    private static Communication sms(String code, int day) {
-        return new Communication(code, Channel.SMS, day, null);
-    }
-
-    private static Communication dial(String code, int day) {
-        return new Communication(code, Channel.OUTBOUND_DIAL, day, null);
-    }
-
-    private static Communication postal(String code, int day, String template) {
-        return new Communication(code, Channel.POSTAL, day, template);
-    }
-
-    @Test
-    void yamlBindsAndSelectsTheDigitalRepresentationPathway() throws IOException {
-        var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
-
-        assertEquals(strategy("MP_DIGI_REP", "REPRESENTATION", "DIGITAL",
-                        email("MP_DIGI_REP_01", 1, "CBP-AR-E-MP"), sms("MP_DIGI_REP_02", 1),
-                        email("MP_DIGI_REP_03", 6, "CBP-AR-E-REM1"), sms("MP_DIGI_REP_04", 6),
-                        dial("MP_DIGI_REP_05", 8), postal("MP_DIGI_REP_06", 11, "CBP-AR-NOD"),
-                        email("MP_DIGI_REP_07", 14, "CBP-AR-E-REM2"), sms("MP_DIGI_REP_08", 14),
-                        dial("MP_DIGI_REP_09", 17), email("MP_DIGI_REP_10", 21, "CBP-AR-E-REM3"),
-                        sms("MP_DIGI_REP_11", 21), sms("MP_DIGI_REP_12", 24)),
-                book.select(Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")));
+    /** One valid SMS step on a strategy, with the extra properties the test wants to break. */
+    private ApplicationContextRunner withStrategy(String... extraProperties) {
+        var base = new String[] {
+                "communication.strategies[0].name=MP_DIGI_REP",
+                "communication.strategies[0].criteria.context=PL",
+                "communication.strategies[0].criteria.scenario=REPRESENTATION",
+                "communication.strategies[0].criteria.customer-type=DIGITAL",
+                "communication.strategies[0].sequence[0].code=MP_DIGI_REP_02",
+                "communication.strategies[0].sequence[0].channel=SMS",
+                "communication.strategies[0].sequence[0].day=1"};
+        return runner.withPropertyValues(base).withPropertyValues(extraProperties);
     }
 
     @Test
-    void yamlBindsAndSelectsTheNonDigitalRepresentationPathway() throws IOException {
-        var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
-
-        assertEquals(strategy("MP_NON_DIGI_REP", "REPRESENTATION", "NON_DIGITAL",
-                        postal("MP_NON_DIGI_REP_01", 1, "CBP-AR-MP"), sms("MP_NON_DIGI_REP_02", 1),
-                        postal("MP_NON_DIGI_REP_03", 6, "CBP-AR-REM1"), sms("MP_NON_DIGI_REP_04", 6),
-                        dial("MP_NON_DIGI_REP_05", 8), postal("MP_NON_DIGI_REP_06", 11, "CBP-AR-NOD"),
-                        sms("MP_NON_DIGI_REP_07", 14), dial("MP_NON_DIGI_REP_08", 17),
-                        postal("MP_NON_DIGI_REP_09", 21, "CBP-AR-REM3"), sms("MP_NON_DIGI_REP_10", 21),
-                        sms("MP_NON_DIGI_REP_11", 24)),
-                book.select(Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "NON_DIGITAL")));
+    void theRealYamlStartsAndBuildsExactlyTheFourPathways() {
+        runner.withInitializer(REAL_YAML).run(context -> {
+            assertNull(context.getStartupFailure());
+            assertEquals(Pathways.BOOK, context.getBean(StrategyBook.class));
+        });
     }
 
     @Test
-    void everyTechnicalDefaultPathwayIsSelectedByItsScenarioAndCustomerType() throws IOException {
-        var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
-
-        assertEquals("MP_DIGI_TECD", book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT", "customer-type", "DIGITAL")).name());
-        assertEquals("MP_NON_DIGI_TECD", book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT", "customer-type", "NON_DIGITAL")).name());
+    void aStrategyThatBreaksACoreRuleStopsStartupAndNamesTheCommunication() {
+        withStrategy("communication.strategies[0].sequence[1].code=MP_DIGI_REP_01",
+                "communication.strategies[0].sequence[1].channel=EMAIL",
+                "communication.strategies[0].sequence[1].day=1").run(context -> {
+            assertNotNull(context.getStartupFailure());
+            assertTrue(messagesOf(context.getStartupFailure()).contains("Strategy 'MP_DIGI_REP': Communication MP_DIGI_REP_01 needs a template"));
+        });
     }
 
     @Test
-    void aScenarioWithNoStrategyIsRefused() throws IOException {
-        var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
+    void aMisspeltKeyStopsStartupInsteadOfBeingIgnored() {
+        withStrategy("communication.strategies[0].sequence[0].temlate=CBP-AR-E-MP").run(context -> {
+            assertNotNull(context.getStartupFailure());
+            assertTrue(messagesOf(context.getStartupFailure()).contains("temlate"));
+        });
+    }
 
-        assertThrows(NoApplicableStrategyException.class,
-                () -> book.select(Map.of("context", "CL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")));
-        assertThrows(NoApplicableStrategyException.class,
-                () -> book.select(Map.of("context", "PL", "scenario", "NO_DD_MANDATE", "customer-type", "DIGITAL")));
+    @Test
+    void aChannelTheCoreDoesNotKnowStopsStartup() {
+        withStrategy("communication.strategies[0].sequence[0].channel=FAX").run(context -> {
+            assertNotNull(context.getStartupFailure());
+            assertTrue(messagesOf(context.getStartupFailure()).contains("FAX"));
+        });
+    }
+
+    @Test
+    void aDayThatIsNotANumberStopsStartup() {
+        withStrategy("communication.strategies[0].sequence[0].day=first").run(context -> {
+            assertNotNull(context.getStartupFailure());
+            assertTrue(messagesOf(context.getStartupFailure()).contains("first"));
+        });
+    }
+
+    @Test
+    void aValidSingleStrategyStartsWithoutTheRealYaml() {
+        withStrategy().run(context -> assertNull(context.getStartupFailure()));
     }
 }

@@ -1,8 +1,11 @@
 // Spring binding and adapters. Depends on the core; the core never depends on this.
-// Use the Spring Boot version you run (4.1.x); the BOM supplies all versions below.
+// The Spring Boot version is springBootVersion in gradle.properties; the BOM supplies all versions below.
 dependencies {
     api project(':comms-core')
 
-    implementation platform('org.springframework.boot:spring-boot-dependencies:4.1.0')
+    implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
     implementation 'org.springframework.boot:spring-boot-starter'   // binding, YAML, @Configuration
+
+    testImplementation testFixtures(project(':comms-core'))          // the four real pathways, to compare the YAML with
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }

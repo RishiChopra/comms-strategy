@@ -17,13 +17,16 @@ final class StrategyBooks {
         if (properties == null) {
             throw new IllegalArgumentException("No strategies configured under communication.strategies");
         }
+        if (properties.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("An entry under communication.strategies is empty");
+        }
         return new StrategyBook(properties.stream().map(StrategyBooks::strategy).toList());
     }
 
     private static Strategy strategy(StrategyProperties properties) {
         try {
             return new Strategy(properties.name(), new Criteria(properties.criteria()), sequence(properties));
-        } catch (IllegalArgumentException | NullPointerException e) {
+        } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Strategy '" + properties.name() + "': " + e.getMessage(), e);
         }
     }
@@ -34,6 +37,9 @@ final class StrategyBooks {
     }
 
     private static Communication communication(CommunicationProperties properties) {
+        if (properties == null) {
+            throw new IllegalArgumentException("An entry in the sequence is empty");
+        }
         if (properties.day() == null) {
             throw new IllegalArgumentException("Communication " + properties.code() + " needs a day");
         }
