@@ -1,7 +1,7 @@
 package com.closepf.comms.eligibility.run;
 
-import com.closepf.comms.plan.PlanStore;
-import com.closepf.comms.plan.SaveResult;
+import com.closepf.comms.planstore.PlanStore;
+import com.closepf.comms.planstore.SaveResult;
 import com.closepf.comms.eligibility.outcome.CandidateOutcome;
 import com.closepf.comms.eligibility.outcome.FailedCandidate;
 import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
