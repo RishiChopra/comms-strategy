@@ -47,17 +47,11 @@ class StrategyControllerTest {
         return URI.create("http://localhost:" + environment.getProperty("local.server.port") + path);
     }
 
-    /** One client for the whole test, with cookies, so the edited strategies stay with the "browser session". */
+    /** One client for the whole test. */
     private final HttpClient client = HttpClient.newBuilder().cookieHandler(new java.net.CookieManager()).build();
 
     private HttpResponse<String> send(HttpRequest request) throws Exception {
         return client.send(request, HttpResponse.BodyHandlers.ofString());
-    }
-
-    /** The fields of one communication on the strategies page: strategy and step positions start at 0. */
-    private static String[] step(int strategy, int step, String code, String channel, String day, String template) {
-        String p = "strategies%5B" + strategy + "%5D.steps%5B" + step + "%5D.";
-        return new String[] {p + "code=" + code, p + "channel=" + channel, p + "day=" + day, p + "template=" + template};
     }
 
     private static final String[] ONE_LOAN =
@@ -75,157 +69,17 @@ class StrategyControllerTest {
 
         assertEquals(200, response.statusCode());
         assertContainsAll(response.body(), "pl-representation", "pl-technical-default", "pl-no-dd-mandate",
-                "scenario: REPRESENTATION", "REP-1", "PL_REP_2", "LETTER", "placeholders",
-                "strategies[0].steps[0].day", "strategies[2].steps[1].template");
-        assertFalse(response.body().contains("Reset to configuration"));
+                "scenario: REPRESENTATION", "REP-1", "PL_REP_2", "LETTER", "placeholders");
+        assertFalse(response.body().contains("<input"));
+        assertFalse(response.body().contains("Export"));
     }
 
     @Test
-    void aValidEditIsKeptAndOffersAReset() throws Exception {
-        var response = post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "EMAIL", "20", "PL_REP_2")));
-
-        assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "You have edited the strategies", "Reset to configuration", "value=\"20\"");
-        assertFalse(response.body().contains("must come on a later day"));
-    }
-
-    @Test
-    void anInvalidEditShowsTheCoreMessageAndNoTimelineForThatStrategy() throws Exception {
-        var response = post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
-
-        assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "Communication REP-2 must come on a later day than REP-1", "value=\"10\"");
-    }
-
-    @Test
-    void theSimulationUsesTheEditedStrategiesAndSaysSo() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "20", "PL_REP_2")));
-
-        assertContainsAll(get("/simulation").body(), "Using the strategies you edited");
-        assertContainsAll(post("/simulation/run", ONE_LOAN).body(), "Planned", "pl-representation");
-    }
-
-    @Test
-    void aSimulationWithInvalidStrategiesIsRefusedWithTheirProblems() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
-
-        var response = post("/simulation/run", ONE_LOAN);
-
-        assertContainsAll(response.body(), "The simulation did not run",
-                "pl-representation: Communication REP-2 must come on a later day than REP-1");
-    }
-
-    @Test
-    void thePlusButtonAddsTheNextCommunicationAndKeepsWhatWasTyped() throws Exception {
-        var response = post("/strategies/0/communications/add", join(step(0, 0, "REP-1", "LETTER", "4", "PL_REP_1"), step(0, 1, "REP-2", "EMAIL", "12", "PL_REP_2")));
-
-        assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "strategies[0].steps[2].day", "REP-3", "value=\"PL_REP_3\"", "value=\"19\"",
-                "value=\"12\"", "You have edited the strategies");
-    }
-
-    @Test
-    void anAddedCommunicationIsPlannedByTheSimulation() throws Exception {
-        post("/strategies/0/communications/add");
-
-        var response = post("/simulation/run", ONE_LOAN);
-
-        assertContainsAll(response.body(), "Planned", "REP-3");
-    }
-
-    @Test
-    void theMinusButtonRemovesThatCommunicationAndKeepsWhatWasTypedInTheRest() throws Exception {
-        var response = post("/strategies/0/communications/0/remove", join(step(0, 0, "REP-1", "LETTER", "4", "PL_REP_1"), step(0, 1, "REP-2", "EMAIL", "12", "PL_REP_2")));
-
-        assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "REP-2", "value=\"12\"", "value=\"EMAIL\"", "You have edited the strategies");
-        assertFalse(response.body().contains("strategies[0].steps[1].day"));
-        assertFalse(response.body().contains("value=\"PL_REP_1\""));
-    }
-
-    @Test
-    void aRemovedCommunicationIsNotPlannedByTheSimulation() throws Exception {
-        post("/strategies/0/communications/1/remove");
-
-        var response = post("/simulation/run", ONE_LOAN);
-
-        assertContainsAll(response.body(), "Planned", "REP-1");
-        assertFalse(response.body().contains("REP-2"));
-    }
-
-    @Test
-    void theLastCommunicationOfAStrategyCannotBeRemoved() throws Exception {
-        var response = post("/strategies/0/communications/0/remove", step(0, 0, "REP-1", "LETTER", "3", "PL_REP_1"));
-
-        assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "strategies[0].steps[0].day", "REP-1");
-    }
-
-    @Test
-    void theExportShowsTheConfiguredStrategiesAsYamlWithCopyAndDownload() throws Exception {
-        var response = get("/strategies/export");
-
-        assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "id=\"export-yaml\"", "communication:", "- name: pl-representation",
-                "{ code: REP-1, channel: LETTER, day: 3, template: PL_REP_1 }", "Copy", "Download communications.yml");
-    }
-
-    @Test
-    void theExportCarriesTheEditsAndLeavesOutARemovedCommunication() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "EMAIL", "5", "PL_REP_1")));
-
-        var response = get("/strategies/export");
-
-        assertContainsAll(response.body(), "{ code: REP-1, channel: EMAIL, day: 5, template: PL_REP_1 }");
-        assertFalse(response.body().contains("REP-2"));
-    }
-
-    @Test
-    void anInvalidDraftHasNothingToExportAndSaysWhy() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
-
-        var response = get("/strategies/export");
-
-        assertContainsAll(response.body(), "There is nothing to export",
-                "pl-representation: Communication REP-2 must come on a later day than REP-1");
-        assertFalse(response.body().contains("export-yaml"));
-    }
-
-    @Test
-    void theDownloadIsAnAttachmentCalledCommunicationsYml() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "4", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "11", "PL_REP_2")));
-
-        var response = get("/strategies/communications.yml");
-
-        assertEquals(200, response.statusCode());
-        assertTrue(response.headers().firstValue("Content-Disposition").orElse("").contains("communications.yml"));
-        assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/yaml"));
-        assertContainsAll(response.body(), "{ code: REP-1, channel: LETTER, day: 4, template: PL_REP_1 }");
-    }
-
-    @Test
-    void theDownloadIsRefusedWhileTheStrategiesAreInvalid() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "10", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "10", "PL_REP_2")));
-
-        var response = get("/strategies/communications.yml");
-
-        assertEquals(409, response.statusCode());
-        assertContainsAll(response.body(), "pl-representation: Communication REP-2 must come on a later day than REP-1");
-    }
-
-    @Test
-    void thePageOffersTheExportButton() throws Exception {
-        assertContainsAll(get("/strategies").body(), "Export YAML", "id=\"export\"");
-    }
-
-    @Test
-    void resetGoesBackToTheConfiguration() throws Exception {
-        post("/strategies/edit", join(step(0, 0, "REP-1", "LETTER", "5", "PL_REP_1"), step(0, 1, "REP-2", "LETTER", "20", "PL_REP_2")));
-
-        var response = post("/strategies/reset");
-
-        assertFalse(response.body().contains("You have edited the strategies"));
-        assertFalse(get("/simulation").body().contains("Using the strategies you edited"));
+    void theStrategiesCannotBeEditedOrExported() throws Exception {
+        assertTrue(post("/strategies/edit").statusCode() >= 400);
+        assertTrue(post("/strategies/0/communications/add").statusCode() >= 400);
+        assertTrue(get("/strategies/export").statusCode() >= 400);
+        assertTrue(get("/strategies/communications.yml").statusCode() >= 400);
     }
 
     @Test
