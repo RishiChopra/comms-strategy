@@ -1,4 +1,4 @@
-package com.closepf.comms.planstore;
+package com.closepf.comms.persistence;
 
 /** What {@link PlanStore#save} did. */
 public sealed interface SaveResult {

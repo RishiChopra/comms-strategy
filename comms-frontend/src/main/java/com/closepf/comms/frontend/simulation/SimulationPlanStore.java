@@ -1,7 +1,7 @@
 package com.closepf.comms.frontend.simulation;
 
-import com.closepf.comms.planstore.PlanStore;
-import com.closepf.comms.planstore.SaveResult;
+import com.closepf.comms.persistence.PlanStore;
+import com.closepf.comms.persistence.SaveResult;
 import com.closepf.comms.plan.LoanReference;
 import com.closepf.comms.plan.PlannedEntry;
 import java.time.LocalDate;

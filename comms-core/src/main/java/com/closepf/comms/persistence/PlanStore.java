@@ -1,4 +1,4 @@
-package com.closepf.comms.planstore;
+package com.closepf.comms.persistence;
 
 import com.closepf.comms.plan.LoanReference;
 import com.closepf.comms.plan.PlannedEntry;

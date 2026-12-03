@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.closepf.comms.planstore.InMemoryPlanStore;
-import com.closepf.comms.planstore.PlanStore;
-import com.closepf.comms.planstore.SaveResult;
+import com.closepf.comms.persistence.InMemoryPlanStore;
+import com.closepf.comms.persistence.PlanStore;
+import com.closepf.comms.persistence.SaveResult;
 import com.closepf.comms.eligibility.outcome.CandidateOutcome;
 import com.closepf.comms.eligibility.outcome.FailedCandidate;
 import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
