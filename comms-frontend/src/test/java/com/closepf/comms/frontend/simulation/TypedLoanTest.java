@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class LoanEntryTest {
+class TypedLoanTest {
 
-    private static final LoanEntry VALID =
-            new LoanEntry("1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
+    private static final TypedLoan VALID =
+            new TypedLoan("1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
 
     @Test
     void aCompleteLoanHasNoProblemsAndBecomesACandidate() {
@@ -23,7 +23,7 @@ class LoanEntryTest {
 
     @Test
     void aLoanStatusThatWasFilledInBecomesAnAttribute() {
-        var paidOff = new LoanEntry("1004", "01", "2026-11-20", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "PAID_OFF");
+        var paidOff = new TypedLoan("1004", "01", "2026-11-20", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "PAID_OFF");
 
         assertEquals(Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL", "loan-status", "PAID_OFF"),
                 paidOff.toCandidate().attributes());
@@ -33,19 +33,19 @@ class LoanEntryTest {
     void aBlankLoanLacksEverything() {
         assertEquals(List.of("loan number is required", "loan suffix is required",
                 "anchor date must be a date such as 2026-12-01", "origin is required",
-                "context is required", "scenario is required", "customer type is required"), LoanEntry.blank().problems());
+                "context is required", "scenario is required", "customer type is required"), TypedLoan.blank().problems());
     }
 
     @Test
     void textThatIsNotADateIsAProblem() {
-        var entry = new LoanEntry("1001", "01", "25/11/2026", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
+        var entry = new TypedLoan("1001", "01", "25/11/2026", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
 
         assertEquals(List.of("anchor date must be a date such as 2026-12-01"), entry.problems());
     }
 
     @Test
     void missingAndPaddedTextIsTrimmed() {
-        assertEquals(VALID, new LoanEntry(" 1001 ", "01", " 2026-11-25", "AUTOMATED_UNPAIDS ", "PL", "REPRESENTATION", "DIGITAL", null));
+        assertEquals(VALID, new TypedLoan(" 1001 ", "01", " 2026-11-25", "AUTOMATED_UNPAIDS ", "PL", "REPRESENTATION", "DIGITAL", null));
     }
 
     @Test
@@ -53,6 +53,6 @@ class LoanEntryTest {
         var sample = new SampleLoan("1001", "01", LocalDate.of(2026, 11, 25), "AUTOMATED_UNPAIDS",
                 Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL"));
 
-        assertEquals(VALID, LoanEntry.from(sample));
+        assertEquals(VALID, TypedLoan.from(sample));
     }
 }

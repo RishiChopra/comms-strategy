@@ -268,7 +268,7 @@ class EligibilityRunTest {
             }
 
             @Override
-            public SaveResult saveOnePlan(List<PlannedEntry> entries) {
+            public SaveResult saveUnlessPlanned(List<PlannedEntry> entries) {
                 return new SaveResult.AlreadyPlanned(otherRunsStrategy);
             }
         };
@@ -302,7 +302,7 @@ class EligibilityRunTest {
             }
 
             @Override
-            public SaveResult saveOnePlan(List<PlannedEntry> entries) {
+            public SaveResult saveUnlessPlanned(List<PlannedEntry> entries) {
                 throw new IllegalStateException("database down");
             }
         };

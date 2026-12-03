@@ -9,7 +9,7 @@ import java.util.Optional;
 
 /**
  * Keeps the saved entries in memory, in the order saved. For tests; the real store is the Oracle entry table. Every method
- * is synchronized, so looking and saving in {@link #saveOnePlan} cannot be raced by another thread.
+ * is synchronized, so looking and saving in {@link #saveUnlessPlanned} cannot be raced by another thread.
  */
 public class InMemoryPlanStore implements PlanStore {
 
@@ -24,7 +24,7 @@ public class InMemoryPlanStore implements PlanStore {
     }
 
     @Override
-    public synchronized SaveResult saveOnePlan(List<PlannedEntry> entries) {
+    public synchronized SaveResult saveUnlessPlanned(List<PlannedEntry> entries) {
         Optional<String> existing = plannedStrategy(entries.getFirst().loan(), entries.getFirst().anchorDate());
         if (existing.isPresent()) {
             return new SaveResult.AlreadyPlanned(existing.get());

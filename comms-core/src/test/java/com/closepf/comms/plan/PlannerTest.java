@@ -36,40 +36,40 @@ class PlannerTest {
     @Test
     void aNonDigitalLoanInRepresentationIsPlannedOnEveryStepOfItsPathway() {
         var loan = candidate("5000012232", "01", LocalDate.of(2026, 12, 1), "REPRESENTATION", "NON_DIGITAL");
-        var s = Pathways.NON_DIGITAL_REPRESENTATION;
+        var strategy = Pathways.NON_DIGITAL_REPRESENTATION;
 
         assertEquals(List.of(
-                entry(loan, s, "MP_NON_DIGI_REP_01", LocalDate.of(2026, 12, 1)),
-                entry(loan, s, "MP_NON_DIGI_REP_02", LocalDate.of(2026, 12, 1)),
-                entry(loan, s, "MP_NON_DIGI_REP_03", LocalDate.of(2026, 12, 7)),
-                entry(loan, s, "MP_NON_DIGI_REP_04", LocalDate.of(2026, 12, 7)),
-                entry(loan, s, "MP_NON_DIGI_REP_05", LocalDate.of(2026, 12, 9)),
-                entry(loan, s, "MP_NON_DIGI_REP_06", LocalDate.of(2026, 12, 12)),
-                entry(loan, s, "MP_NON_DIGI_REP_07", LocalDate.of(2026, 12, 15)),
-                entry(loan, s, "MP_NON_DIGI_REP_08", LocalDate.of(2026, 12, 18)),
-                entry(loan, s, "MP_NON_DIGI_REP_09", LocalDate.of(2026, 12, 22)),
-                entry(loan, s, "MP_NON_DIGI_REP_10", LocalDate.of(2026, 12, 22)),
-                entry(loan, s, "MP_NON_DIGI_REP_11", LocalDate.of(2026, 12, 25))), plan(loan));
+                entry(loan, strategy, "MP_NON_DIGI_REP_01", LocalDate.of(2026, 12, 1)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_02", LocalDate.of(2026, 12, 1)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_03", LocalDate.of(2026, 12, 7)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_04", LocalDate.of(2026, 12, 7)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_05", LocalDate.of(2026, 12, 9)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_06", LocalDate.of(2026, 12, 12)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_07", LocalDate.of(2026, 12, 15)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_08", LocalDate.of(2026, 12, 18)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_09", LocalDate.of(2026, 12, 22)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_10", LocalDate.of(2026, 12, 22)),
+                entry(loan, strategy, "MP_NON_DIGI_REP_11", LocalDate.of(2026, 12, 25))), plan(loan));
     }
 
     @Test
     void aDigitalLoanInTechnicalDefaultGetsItsOwnEmailAndSmsSequence() {
         var loan = candidate("5000012234", "05", LocalDate.of(2026, 12, 2), "TECHNICAL_DEFAULT", "DIGITAL");
-        var s = Pathways.DIGITAL_TECHNICAL_DEFAULT;
+        var strategy = Pathways.DIGITAL_TECHNICAL_DEFAULT;
 
         assertEquals(List.of(
-                entry(loan, s, "MP_DIGI_TECD_01", LocalDate.of(2026, 12, 2)),
-                entry(loan, s, "MP_DIGI_TECD_02", LocalDate.of(2026, 12, 2)),
-                entry(loan, s, "MP_DIGI_TECD_03", LocalDate.of(2026, 12, 7)),
-                entry(loan, s, "MP_DIGI_TECD_04", LocalDate.of(2026, 12, 7)),
-                entry(loan, s, "MP_DIGI_TECD_05", LocalDate.of(2026, 12, 9)),
-                entry(loan, s, "MP_DIGI_TECD_06", LocalDate.of(2026, 12, 13)),
-                entry(loan, s, "MP_DIGI_TECD_07", LocalDate.of(2026, 12, 16)),
-                entry(loan, s, "MP_DIGI_TECD_08", LocalDate.of(2026, 12, 16)),
-                entry(loan, s, "MP_DIGI_TECD_09", LocalDate.of(2026, 12, 19)),
-                entry(loan, s, "MP_DIGI_TECD_10", LocalDate.of(2026, 12, 23)),
-                entry(loan, s, "MP_DIGI_TECD_11", LocalDate.of(2026, 12, 23)),
-                entry(loan, s, "MP_DIGI_TECD_12", LocalDate.of(2026, 12, 26))), plan(loan));
+                entry(loan, strategy, "MP_DIGI_TECD_01", LocalDate.of(2026, 12, 2)),
+                entry(loan, strategy, "MP_DIGI_TECD_02", LocalDate.of(2026, 12, 2)),
+                entry(loan, strategy, "MP_DIGI_TECD_03", LocalDate.of(2026, 12, 7)),
+                entry(loan, strategy, "MP_DIGI_TECD_04", LocalDate.of(2026, 12, 7)),
+                entry(loan, strategy, "MP_DIGI_TECD_05", LocalDate.of(2026, 12, 9)),
+                entry(loan, strategy, "MP_DIGI_TECD_06", LocalDate.of(2026, 12, 13)),
+                entry(loan, strategy, "MP_DIGI_TECD_07", LocalDate.of(2026, 12, 16)),
+                entry(loan, strategy, "MP_DIGI_TECD_08", LocalDate.of(2026, 12, 16)),
+                entry(loan, strategy, "MP_DIGI_TECD_09", LocalDate.of(2026, 12, 19)),
+                entry(loan, strategy, "MP_DIGI_TECD_10", LocalDate.of(2026, 12, 23)),
+                entry(loan, strategy, "MP_DIGI_TECD_11", LocalDate.of(2026, 12, 23)),
+                entry(loan, strategy, "MP_DIGI_TECD_12", LocalDate.of(2026, 12, 26))), plan(loan));
     }
 
     @Test

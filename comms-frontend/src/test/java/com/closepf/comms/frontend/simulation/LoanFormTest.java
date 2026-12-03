@@ -11,14 +11,14 @@ import org.junit.jupiter.api.Test;
 
 class LoanFormTest {
 
-    private static final LoanEntry FIRST =
-            new LoanEntry("1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
-    private static final LoanEntry SECOND =
-            new LoanEntry("1002", "01", "2026-12-01", "MANUAL_UNPAIDS", "PL", "TECHNICAL_DEFAULT", "DIGITAL", "");
+    private static final TypedLoan FIRST =
+            new TypedLoan("1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
+    private static final TypedLoan SECOND =
+            new TypedLoan("1002", "01", "2026-12-01", "MANUAL_UNPAIDS", "PL", "TECHNICAL_DEFAULT", "DIGITAL", "");
 
     @Test
     void addingALoanPutsABlankOneAtTheEnd() {
-        assertEquals(new LoanForm(List.of(FIRST, SECOND, LoanEntry.blank())),
+        assertEquals(new LoanForm(List.of(FIRST, SECOND, TypedLoan.blank())),
                 new LoanForm(List.of(FIRST, SECOND)).withBlankLoan());
     }
 
@@ -37,7 +37,7 @@ class LoanFormTest {
 
     @Test
     void problemsNameTheRowTheWayThePresenterSeesIt() {
-        var form = new LoanForm(List.of(FIRST, new LoanEntry("1002", "01", "soon", "MANUAL_UNPAIDS", "PL", "", "DIGITAL", "")));
+        var form = new LoanForm(List.of(FIRST, new TypedLoan("1002", "01", "soon", "MANUAL_UNPAIDS", "PL", "", "DIGITAL", "")));
 
         assertEquals(List.of("Row 2: anchor date must be a date such as 2026-12-01", "Row 2: scenario is required"),
                 form.problems());

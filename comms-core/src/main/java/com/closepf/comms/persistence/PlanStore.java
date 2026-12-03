@@ -37,9 +37,9 @@ public interface PlanStore {
         if (entries.stream().anyMatch(e -> !e.loan().equals(first.loan()) || !e.anchorDate().equals(first.anchorDate()))) {
             throw new IllegalArgumentException("Entries to save must all be for one loan and one anchor date: " + first.loan());
         }
-        return saveOnePlan(entries);
+        return saveUnlessPlanned(entries);
     }
 
     /** What each store implements: the entries are already known to be one plan, for one loan and one anchor date. */
-    SaveResult saveOnePlan(List<PlannedEntry> entries);
+    SaveResult saveUnlessPlanned(List<PlannedEntry> entries);
 }

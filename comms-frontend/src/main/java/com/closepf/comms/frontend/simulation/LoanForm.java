@@ -5,26 +5,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The loans on the simulation page, in the order shown. Adding or removing gives a new form; nothing is kept on the server. */
-public record LoanForm(List<LoanEntry> loans) {
+public record LoanForm(List<TypedLoan> loans) {
 
     public LoanForm {
         loans = loans == null ? List.of() : List.copyOf(loans);
     }
 
     public static LoanForm from(List<SampleLoan> sampleLoans) {
-        return new LoanForm(sampleLoans.stream().map(LoanEntry::from).toList());
+        return new LoanForm(sampleLoans.stream().map(TypedLoan::from).toList());
     }
 
     public LoanForm withBlankLoan() {
-        List<LoanEntry> all = new ArrayList<>(loans);
-        all.add(LoanEntry.blank());
+        List<TypedLoan> all = new ArrayList<>(loans);
+        all.add(TypedLoan.blank());
         return new LoanForm(all);
     }
 
     /** Removes the loan at this position (starting at 0); a position that does not exist changes nothing. */
     public LoanForm without(int index) {
         if (index < 0 || index >= loans.size()) return this;
-        List<LoanEntry> remaining = new ArrayList<>(loans);
+        List<TypedLoan> remaining = new ArrayList<>(loans);
         remaining.remove(index);
         return new LoanForm(remaining);
     }
@@ -42,6 +42,6 @@ public record LoanForm(List<LoanEntry> loans) {
 
     /** Only for a form with no {@link #problems()}. */
     public List<Candidate> candidates() {
-        return loans.stream().map(LoanEntry::toCandidate).toList();
+        return loans.stream().map(TypedLoan::toCandidate).toList();
     }
 }

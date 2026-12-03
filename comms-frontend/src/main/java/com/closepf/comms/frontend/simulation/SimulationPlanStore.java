@@ -23,7 +23,7 @@ final class SimulationPlanStore implements PlanStore {
     }
 
     @Override
-    public SaveResult saveOnePlan(List<PlannedEntry> entries) {
+    public SaveResult saveUnlessPlanned(List<PlannedEntry> entries) {
         Optional<String> existing = plannedStrategy(entries.getFirst().loan(), entries.getFirst().anchorDate());
         if (existing.isPresent()) {
             return new SaveResult.AlreadyPlanned(existing.get());

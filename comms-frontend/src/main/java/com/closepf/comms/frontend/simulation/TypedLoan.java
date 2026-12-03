@@ -10,13 +10,13 @@ import java.util.List;
 import java.util.Map;
 
 /** One loan on the simulation page, as the presenter typed it. Nothing is checked until {@link #problems()} is asked. */
-public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate, String origin,
+public record TypedLoan(String loanNumber, String loanSuffix, String anchorDate, String origin,
                         String context, String scenario, String customerType, String loanStatus) {
 
     /** The attribute the strategies test for a digital or non-digital customer (DIGITAL or NON_DIGITAL). */
     static final String CUSTOMER_TYPE = "customer-type";
 
-    public LoanEntry {
+    public TypedLoan {
         loanNumber = clean(loanNumber);
         loanSuffix = clean(loanSuffix);
         anchorDate = clean(anchorDate);
@@ -31,13 +31,13 @@ public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate,
         return text == null ? "" : text.trim();
     }
 
-    public static LoanEntry blank() {
-        return new LoanEntry("", "", "", "", "", "", "", "");
+    public static TypedLoan blank() {
+        return new TypedLoan("", "", "", "", "", "", "", "");
     }
 
-    public static LoanEntry from(SampleLoan loan) {
+    public static TypedLoan from(SampleLoan loan) {
         Map<String, String> attributes = loan.attributes();
-        return new LoanEntry(loan.loanNumber(), loan.loanSuffix(), String.valueOf(loan.anchorDate()), loan.origin(),
+        return new TypedLoan(loan.loanNumber(), loan.loanSuffix(), String.valueOf(loan.anchorDate()), loan.origin(),
                 attributes.get("context"), attributes.get("scenario"), attributes.get(CUSTOMER_TYPE),
                 attributes.get(PaidOffLoanRule.STATUS_ATTRIBUTE));
     }
