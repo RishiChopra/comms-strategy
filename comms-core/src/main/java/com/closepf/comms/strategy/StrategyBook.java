@@ -26,7 +26,7 @@ public record StrategyBook(List<Strategy> strategies) {
     /** The strategy whose criteria this candidate meets. A candidate that meets none of the criteria is refused, so it can be reported. */
     public Strategy select(Map<String, String> attributes) {
         return strategies.stream()
-                .filter(strategy -> strategy.criteria().isMetBy(attributes))
+                .filter(strategy -> strategy.criteria().accepts(attributes))
                 .findFirst()
                 .orElseThrow(() -> new NoApplicableStrategyException(attributes));
     }

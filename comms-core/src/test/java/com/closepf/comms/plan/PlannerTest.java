@@ -41,7 +41,7 @@ class PlannerTest {
     }
 
     private List<PlannedEntry> plan(Candidate candidate) {
-        return planner.plan(candidate, planner.strategyFor(candidate));
+        return planner.plan(candidate, planner.findStrategy(candidate));
     }
 
     @Test
@@ -66,14 +66,14 @@ class PlannerTest {
 
     @Test
     void theStrategyIsFoundFromTheCandidatesAttributes() {
-        assertEquals(REPRESENTATION, planner.strategyFor(candidate(new LoanReference("1003", "01"), "REPRESENTATION")));
-        assertEquals(TECHNICAL_DEFAULT, planner.strategyFor(candidate(new LoanReference("1003", "01"), "TECHNICAL_DEFAULT")));
+        assertEquals(REPRESENTATION, planner.findStrategy(candidate(new LoanReference("1003", "01"), "REPRESENTATION")));
+        assertEquals(TECHNICAL_DEFAULT, planner.findStrategy(candidate(new LoanReference("1003", "01"), "TECHNICAL_DEFAULT")));
     }
 
     @Test
     void aCandidateWithNoStrategyIsRefused() {
         assertThrows(NoApplicableStrategyException.class,
-                () -> planner.strategyFor(candidate(new LoanReference("1004", "01"), "NO_DD_MANDATE")));
+                () -> planner.findStrategy(candidate(new LoanReference("1004", "01"), "NO_DD_MANDATE")));
     }
 
     @Test

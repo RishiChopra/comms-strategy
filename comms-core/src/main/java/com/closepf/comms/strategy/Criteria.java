@@ -15,7 +15,7 @@ public record Criteria(Map<String, String> conditions) {
     }
 
     /** The candidate may carry extra attributes; it must carry all of these. */
-    public boolean isMetBy(Map<String, String> attributes) {
+    public boolean accepts(Map<String, String> attributes) {
         return attributes.entrySet().containsAll(conditions.entrySet());
     }
 

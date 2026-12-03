@@ -8,7 +8,7 @@ import java.util.List;
 public record Planner(StrategyBook book) {
 
     /** @throws com.closepf.comms.strategy.NoApplicableStrategyException when no strategy fits the candidate */
-    public Strategy strategyFor(Candidate candidate) {
+    public Strategy findStrategy(Candidate candidate) {
         return book.select(candidate.attributes());
     }
 

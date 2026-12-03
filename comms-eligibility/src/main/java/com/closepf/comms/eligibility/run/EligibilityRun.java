@@ -42,7 +42,7 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
      */
     private CandidateOutcome outcomeOf(Candidate candidate) {
         try {
-            Strategy strategy = planner.strategyFor(candidate);
+            Strategy strategy = planner.findStrategy(candidate);
             Optional<String> plannedUnder = store.plannedStrategy(candidate);
             if (plannedUnder.isPresent()) {
                 return alreadyPlanned(candidate, strategy, plannedUnder.get());

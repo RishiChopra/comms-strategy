@@ -14,18 +14,18 @@ class CriteriaTest {
 
     @Test
     void aCandidateMeetsTheCriteriaWhenItHasEveryKeyWithTheSameValue() {
-        assertTrue(plRepresentation.isMetBy(Map.of("context", "PL", "scenario", "REPRESENTATION")));
-        assertFalse(plRepresentation.isMetBy(Map.of("context", "CL", "scenario", "REPRESENTATION")));
+        assertTrue(plRepresentation.accepts(Map.of("context", "PL", "scenario", "REPRESENTATION")));
+        assertFalse(plRepresentation.accepts(Map.of("context", "CL", "scenario", "REPRESENTATION")));
     }
 
     @Test
     void aMissingAttributeNeverMeetsTheCriteria() {
-        assertFalse(plRepresentation.isMetBy(Map.of("context", "PL")));
+        assertFalse(plRepresentation.accepts(Map.of("context", "PL")));
     }
 
     @Test
     void aCandidateMayCarryExtraAttributes() {
-        assertTrue(plRepresentation.isMetBy(Map.of("context", "PL", "scenario", "REPRESENTATION", "loan", "L1")));
+        assertTrue(plRepresentation.accepts(Map.of("context", "PL", "scenario", "REPRESENTATION", "loan", "L1")));
     }
 
     @Test
