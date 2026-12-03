@@ -1,6 +1,5 @@
-package com.closepf.comms.eligibility.planstore;
+package com.closepf.comms.plan;
 
-import com.closepf.comms.plan.PlannedEntry;
 import java.util.List;
 
 /** The one rule every {@link PlanStore} applies before saving: the entries are one plan, so one loan and one anchor date. */

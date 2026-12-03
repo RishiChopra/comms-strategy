@@ -1,14 +1,13 @@
-package com.closepf.comms.eligibility.planstore;
+package com.closepf.comms.plan;
 
-import com.closepf.comms.plan.LoanReference;
-import com.closepf.comms.plan.PlannedEntry;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Where plans are kept. A loan is planned once for each anchor date, under one strategy: the same loan and the same anchor
- * date are "already planned", so a run is safe to repeat.
+ * date are "already planned", so a run is safe to repeat. A store serves one process (arrears or shortfall), chosen when it
+ * is created, so the same loan in two processes never meets.
  *
  * <p>Two runs can overlap (the job is scheduled several times a day), so looking and then saving is not safe on its own:
  * both could find nothing and both save. {@link #save} is therefore a single step that cannot be raced; the Oracle store

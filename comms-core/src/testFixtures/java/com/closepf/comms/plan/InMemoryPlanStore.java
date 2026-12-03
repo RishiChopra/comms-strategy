@@ -1,7 +1,5 @@
-package com.closepf.comms.eligibility.planstore;
+package com.closepf.comms.plan;
 
-import com.closepf.comms.plan.LoanReference;
-import com.closepf.comms.plan.PlannedEntry;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;

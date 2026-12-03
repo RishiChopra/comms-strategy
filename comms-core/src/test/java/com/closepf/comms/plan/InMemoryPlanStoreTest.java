@@ -1,10 +1,8 @@
-package com.closepf.comms.eligibility.planstore;
+package com.closepf.comms.plan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.closepf.comms.plan.LoanReference;
-import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.strategy.Pathways;
 import com.closepf.comms.strategy.ScheduledCommunication;
 import com.closepf.comms.strategy.Strategy;

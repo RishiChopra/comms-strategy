@@ -1,8 +1,6 @@
 // The eligibility flow. Plain Java: depends on the core only, never on Spring.
-apply plugin: 'java-test-fixtures'   // InMemoryPlanStore, for tests of the run and of anything that runs it
-
 dependencies {
     api project(':comms-core')
 
-    testImplementation testFixtures(project(':comms-core'))   // the four real pathways, shared with the core's tests
+    testImplementation testFixtures(project(':comms-core'))   // the four real pathways and InMemoryPlanStore, shared with the core's tests
 }
