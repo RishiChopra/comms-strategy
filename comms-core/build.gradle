@@ -1,3 +1,7 @@
+apply plugin: 'java-test-fixtures'   // the shared Pathways test data, also used by comms-spring's tests
+
+// The domain. Deliberately has NO dependencies: no Spring, no JDBC, nothing. Keep it that way.
+
 // Enforces the rule above: the core's own (non-test) classpath must stay empty, so a Spring or JDBC
 // dependency added here fails `gradle check` instead of slipping in unnoticed.
 tasks.register('verifyNoDependencies') {
@@ -9,5 +13,4 @@ tasks.register('verifyNoDependencies') {
         }
     }
 }
-
 tasks.named('check') { dependsOn 'verifyNoDependencies' }

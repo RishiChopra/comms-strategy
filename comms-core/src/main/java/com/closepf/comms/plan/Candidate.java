@@ -21,9 +21,9 @@ public record Candidate(LoanReference loan, LocalDate anchorDate, String origin,
         if (origin == null || origin.isBlank()) {
             throw new IllegalArgumentException("Candidate " + loan + " needs an origin");
         }
-        attributes.forEach((key, val) -> {
-            if (key == null || key.isBlank() || val == null || val.isBlank()) {
-                throw new IllegalArgumentException("Candidate " + loan + " has an attribute without a key or a value: " + key + "=" + val);
+        attributes.forEach((key, value) -> {
+            if (key == null || key.isBlank() || value == null || value.isBlank()) {
+                throw new IllegalArgumentException("Candidate " + loan + " has an attribute without a key or a value: " + key + "=" + value);
             }
         });
         attributes = Map.copyOf(attributes);
