@@ -25,7 +25,19 @@ public interface PlanStore {
      * Saves the entries of one loan and anchor date as one indivisible step, unless that loan is already planned for that anchor
      * date, in which case nothing is saved.
      *
-     * @throws IllegalArgumentException when the entries are not one plan, see {@link PlanEntries#requireOnePlan}
+     * @throws IllegalArgumentException when there are no entries, or they are not all for one loan and one anchor date
      */
-    SaveResult save(List<PlannedEntry> entries);
+    default SaveResult save(List<PlannedEntry> entries) {
+        if (entries.isEmpty()) {
+            throw new IllegalArgumentException("There are no entries to save");
+        }
+        PlannedEntry first = entries.getFirst();
+        if (entries.stream().anyMatch(e -> !e.loan().equals(first.loan()) || !e.anchorDate().equals(first.anchorDate()))) {
+            throw new IllegalArgumentException("Entries to save must all be for one loan and one anchor date: " + first.loan());
+        }
+        return saveOnePlan(entries);
+    }
+
+    /** What each store implements: the entries are already known to be one plan, for one loan and one anchor date. */
+    SaveResult saveOnePlan(List<PlannedEntry> entries);
 }

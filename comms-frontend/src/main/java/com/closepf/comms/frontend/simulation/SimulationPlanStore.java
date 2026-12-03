@@ -1,6 +1,5 @@
 package com.closepf.comms.frontend.simulation;
 
-import com.closepf.comms.plan.PlanEntries;
 import com.closepf.comms.plan.PlanStore;
 import com.closepf.comms.plan.SaveResult;
 import com.closepf.comms.plan.LoanReference;
@@ -24,8 +23,7 @@ final class SimulationPlanStore implements PlanStore {
     }
 
     @Override
-    public SaveResult save(List<PlannedEntry> entries) {
-        PlanEntries.requireOnePlan(entries);
+    public SaveResult saveOnePlan(List<PlannedEntry> entries) {
         Optional<String> existing = plannedStrategy(entries.getFirst().loan(), entries.getFirst().anchorDate());
         if (existing.isPresent()) {
             return new SaveResult.AlreadyPlanned(existing.get());
