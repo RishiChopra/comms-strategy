@@ -10,56 +10,51 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StrategyBookTest {
 
-    private static Sequence letters(String code) {
-        return new Sequence(List.of(new Communication(code, Channel.POSTAL, 5, "t")));
-    }
-
-    private static Criteria criteria(String context, String scenario) {
-        return new Criteria(Map.of("context", context, "scenario", scenario));
-    }
-
-    private static final Strategy PL_REPRESENTATION = new Strategy("pl-representation", criteria("PL", "REPRESENTATION"), letters("A"));
-    private static final Strategy CL_REPRESENTATION = new Strategy("cl-representation", criteria("CL", "REPRESENTATION"), letters("B"));
-    private static final Strategy PL_DEFAULT = new Strategy("pl-default", criteria("PL", "DEFAULT"), letters("C"));
-    private static final Strategy CL_DEFAULT = new Strategy("cl-default", criteria("CL", "DEFAULT"), letters("D"));
-
-    private final StrategyBook book = new StrategyBook(List.of(PL_REPRESENTATION, CL_REPRESENTATION, PL_DEFAULT, CL_DEFAULT));
+    private final StrategyBook book = Pathways.BOOK;
 
     // ---- selection ----
 
     @Test
     void eachCandidateGetsTheStrategyWhoseCriteriaItMeets() {
-        assertEquals(PL_REPRESENTATION, book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")));
-        assertEquals(CL_DEFAULT, book.select(Map.of("context", "CL", "scenario", "DEFAULT")));
+        assertEquals(Pathways.DIGITAL_REPRESENTATION, book.select(Pathways.attributes("REPRESENTATION", "DIGITAL")));
+        assertEquals(Pathways.DIGITAL_TECHNICAL_DEFAULT, book.select(Pathways.attributes("TECHNICAL_DEFAULT", "DIGITAL")));
+        assertEquals(Pathways.NON_DIGITAL_REPRESENTATION, book.select(Pathways.attributes("REPRESENTATION", "NON_DIGITAL")));
+        assertEquals(Pathways.NON_DIGITAL_TECHNICAL_DEFAULT, book.select(Pathways.attributes("TECHNICAL_DEFAULT", "NON_DIGITAL")));
     }
 
     @Test
     void aCandidateThatMeetsNoCriteriaIsRefused() {
-        assertThrows(NoApplicableStrategyException.class, () -> book.select(Map.of("context", "PL", "scenario", "OTHER")));
-        assertThrows(NoApplicableStrategyException.class, () -> book.select(Map.of("context", "PL")));
+        assertThrows(NoApplicableStrategyException.class, () -> book.select(Pathways.attributes("NO_DD_MANDATE", "DIGITAL")));
+        assertThrows(NoApplicableStrategyException.class,
+                () -> book.select(Map.of("context", "CL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")));
+        assertThrows(NoApplicableStrategyException.class, () -> book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")));
     }
 
     // ---- a bad book is refused when it is built ----
 
     @Test
     void strategiesMustTestTheSameAttributes() {
-        var onlyScenario = new Strategy("default", new Criteria(Map.of("scenario", "DEFAULT")), letters("E"));
+        var withoutCustomerType = new Strategy("MP_REP", new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
+                Pathways.DIGITAL_REPRESENTATION.sequence());
 
-        assertThrows(IllegalArgumentException.class, () -> new StrategyBook(List.of(PL_REPRESENTATION, onlyScenario)));
+        assertThrows(IllegalArgumentException.class,
+                () -> new StrategyBook(List.of(Pathways.DIGITAL_TECHNICAL_DEFAULT, withoutCustomerType)));
     }
 
     @Test
     void twoStrategiesCannotHaveTheSameCriteria() {
-        var duplicate = new Strategy("another-pl-rep", criteria("PL", "REPRESENTATION"), letters("F"));
+        var duplicate = new Strategy("MP_DIGI_REP_COPY", Pathways.DIGITAL_REPRESENTATION.criteria(),
+                Pathways.NON_DIGITAL_REPRESENTATION.sequence());
 
-        assertThrows(IllegalArgumentException.class, () -> new StrategyBook(List.of(PL_REPRESENTATION, duplicate)));
+        assertThrows(IllegalArgumentException.class, () -> new StrategyBook(List.of(Pathways.DIGITAL_REPRESENTATION, duplicate)));
     }
 
     @Test
     void namesMustBeUniqueAndABookCannotBeEmpty() {
-        var sameName = new Strategy("pl-default", criteria("CL", "DEFAULT"), letters("G"));
+        var sameName = new Strategy("MP_DIGI_REP", Pathways.NON_DIGITAL_REPRESENTATION.criteria(),
+                Pathways.NON_DIGITAL_REPRESENTATION.sequence());
 
-        assertThrows(IllegalArgumentException.class, () -> new StrategyBook(List.of(PL_DEFAULT, sameName)));
+        assertThrows(IllegalArgumentException.class, () -> new StrategyBook(List.of(Pathways.DIGITAL_REPRESENTATION, sameName)));
         assertThrows(IllegalArgumentException.class, () -> new StrategyBook(List.of()));
     }
 }

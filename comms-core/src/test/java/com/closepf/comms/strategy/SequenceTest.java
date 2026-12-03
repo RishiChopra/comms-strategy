@@ -10,28 +10,28 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SequenceTest {
 
-    private static final Communication DAY_30 = new Communication("SF_30", Channel.POSTAL, 30, "shortfall-30");
-    private static final Communication DAY_60 = new Communication("SF_60", Channel.POSTAL, 60, "shortfall-60");
-    private static final Communication DAY_90 = new Communication("SF_90", Channel.POSTAL, 90, "shortfall-90");
+    private static final Communication MISSED_PAYMENT_LETTER = new Communication("MP_NON_DIGI_REP_01", Channel.POSTAL, 1, "CBP-AR-MP");
+    private static final Communication REMINDER_LETTER = new Communication("MP_NON_DIGI_REP_03", Channel.POSTAL, 6, "CBP-AR-REM1");
+    private static final Communication NOTICE_OF_DEFAULT = new Communication("MP_NON_DIGI_REP_06", Channel.POSTAL, 11, "CBP-AR-NOD");
 
     @Test
-    void eachCommunicationIsDueItsNumberOfDaysAfterTheAnchor() {
-        var sequence = new Sequence(List.of(DAY_30, DAY_60, DAY_90));
+    void eachCommunicationIsDueItsNumberOfDaysAfterTheStartDate() {
+        var sequence = new Sequence(List.of(MISSED_PAYMENT_LETTER, REMINDER_LETTER, NOTICE_OF_DEFAULT));
 
-        var scheduled = sequence.plan(LocalDate.of(2027, 1, 4));
+        var scheduled = sequence.plan(LocalDate.of(2026, 12, 1));
 
         assertEquals(List.of(
-                new ScheduledCommunication(DAY_30, LocalDate.of(2027, 2, 3)),
-                new ScheduledCommunication(DAY_60, LocalDate.of(2027, 3, 5)),
-                new ScheduledCommunication(DAY_90, LocalDate.of(2027, 4, 4))), scheduled);
+                new ScheduledCommunication(MISSED_PAYMENT_LETTER, LocalDate.of(2026, 12, 2)),
+                new ScheduledCommunication(REMINDER_LETTER, LocalDate.of(2026, 12, 7)),
+                new ScheduledCommunication(NOTICE_OF_DEFAULT, LocalDate.of(2026, 12, 12))), scheduled);
     }
 
     @Test
-    void theDatesFollowTheAnchorNotTheDayTheJobRuns() {
-        var sequence = new Sequence(List.of(DAY_30));
+    void theDatesFollowTheStartDateNotTheDayTheJobRuns() {
+        var sequence = new Sequence(List.of(REMINDER_LETTER));
 
-        assertEquals(List.of(new ScheduledCommunication(DAY_30, LocalDate.of(2027, 2, 3))), sequence.plan(LocalDate.of(2027, 1, 4)));
-        assertEquals(List.of(new ScheduledCommunication(DAY_30, LocalDate.of(2027, 2, 10))), sequence.plan(LocalDate.of(2027, 1, 11)));
+        assertEquals(List.of(new ScheduledCommunication(REMINDER_LETTER, LocalDate.of(2026, 12, 8))), sequence.plan(LocalDate.of(2026, 12, 2)));
+        assertEquals(List.of(new ScheduledCommunication(REMINDER_LETTER, LocalDate.of(2026, 12, 16))), sequence.plan(LocalDate.of(2026, 12, 10)));
     }
 
     @Test
@@ -41,13 +41,13 @@ class SequenceTest {
 
     @Test
     void daysMustNotGoBack() {
-        assertThrows(IllegalArgumentException.class, () -> new Sequence(List.of(DAY_60, DAY_30)));
+        assertThrows(IllegalArgumentException.class, () -> new Sequence(List.of(NOTICE_OF_DEFAULT, REMINDER_LETTER)));
     }
 
     @Test
     void severalCommunicationsMayFallOnTheSameDayInTheOrderListed() {
-        var email = new Communication("DIGI_01", Channel.EMAIL, 1, "CBP-AR-E-MP");
-        var sms = new Communication("DIGI_02", Channel.SMS, 1, null);
+        var email = new Communication("MP_DIGI_REP_01", Channel.EMAIL, 1, "CBP-AR-E-MP");
+        var sms = new Communication("MP_DIGI_REP_02", Channel.SMS, 1, null);
         var sequence = new Sequence(List.of(email, sms));
 
         assertEquals(List.of(
@@ -57,26 +57,35 @@ class SequenceTest {
 
     @Test
     void codesMustBeUnique() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Sequence(List.of(DAY_30, new Communication("SF_30", Channel.POSTAL, 60, "t"))));
+        assertThrows(IllegalArgumentException.class, () -> new Sequence(List.of(MISSED_PAYMENT_LETTER,
+                new Communication("MP_NON_DIGI_REP_01", Channel.POSTAL, 6, "CBP-AR-REM1"))));
     }
 
     @Test
     void aCommunicationNeedsACodeAChannelAndADayThatIsNotNegative() {
-        assertThrows(IllegalArgumentException.class, () -> new Communication("", Channel.POSTAL, 1, "t"));
-        assertThrows(IllegalArgumentException.class, () -> new Communication("A", null, 1, "t"));
-        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.POSTAL, -1, "t"));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("", Channel.POSTAL, 1, "CBP-AR-MP"));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("MP_NON_DIGI_REP_01", null, 1, "CBP-AR-MP"));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("MP_NON_DIGI_REP_01", Channel.POSTAL, -1, "CBP-AR-MP"));
     }
 
     @Test
     void postalAndEmailNeedATemplate() {
-        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.POSTAL, 1, " "));
-        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.EMAIL, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("MP_NON_DIGI_REP_01", Channel.POSTAL, 1, " "));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("MP_DIGI_REP_01", Channel.EMAIL, 1, null));
     }
 
     @Test
     void anSmsOrAnOutboundDialNeedsNoTemplateAndHasAnEmptyOne() {
-        assertEquals("", new Communication("A", Channel.SMS, 1, null).template());
-        assertEquals("", new Communication("B", Channel.OUTBOUND_DIAL, 8, " ").template());
+        assertEquals("", new Communication("MP_DIGI_REP_02", Channel.SMS, 1, null).template());
+        assertEquals("", new Communication("MP_DIGI_REP_05", Channel.OUTBOUND_DIAL, 8, " ").template());
+    }
+
+    @Test
+    void theRealPathwaysAreValidSequencesOfTheSizesInTheBusinessSheet() {
+        assertEquals(List.of(12, 12, 11, 10), List.of(
+                Pathways.DIGITAL_REPRESENTATION.sequence().communications().size(),
+                Pathways.DIGITAL_TECHNICAL_DEFAULT.sequence().communications().size(),
+                Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().size(),
+                Pathways.NON_DIGITAL_TECHNICAL_DEFAULT.sequence().communications().size()));
     }
 }

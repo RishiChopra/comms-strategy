@@ -10,22 +10,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CriteriaTest {
 
-    private final Criteria plRepresentation = new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION"));
+    private final Criteria digitalRepresentation = Pathways.DIGITAL_REPRESENTATION.criteria();
 
     @Test
-    void aCandidateMeetsTheCriteriaWhenItHasEveryKeyWithTheSameValue() {
-        assertTrue(plRepresentation.accepts(Map.of("context", "PL", "scenario", "REPRESENTATION")));
-        assertFalse(plRepresentation.accepts(Map.of("context", "CL", "scenario", "REPRESENTATION")));
+    void aCandidateIsAcceptedWhenItHasEveryKeyWithTheSameValue() {
+        assertTrue(digitalRepresentation.accepts(Pathways.attributes("REPRESENTATION", "DIGITAL")));
+        assertFalse(digitalRepresentation.accepts(Pathways.attributes("REPRESENTATION", "NON_DIGITAL")));
+        assertFalse(digitalRepresentation.accepts(Pathways.attributes("TECHNICAL_DEFAULT", "DIGITAL")));
+        assertFalse(digitalRepresentation.accepts(Map.of("context", "CL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")));
     }
 
     @Test
-    void aMissingAttributeNeverMeetsTheCriteria() {
-        assertFalse(plRepresentation.accepts(Map.of("context", "PL")));
+    void aMissingAttributeIsNeverAccepted() {
+        assertFalse(digitalRepresentation.accepts(Map.of("context", "PL", "scenario", "REPRESENTATION")));
     }
 
     @Test
     void aCandidateMayCarryExtraAttributes() {
-        assertTrue(plRepresentation.accepts(Map.of("context", "PL", "scenario", "REPRESENTATION", "loan", "L1")));
+        assertTrue(digitalRepresentation.accepts(
+                Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL", "loan-status", "ACTIVE")));
     }
 
     @Test
