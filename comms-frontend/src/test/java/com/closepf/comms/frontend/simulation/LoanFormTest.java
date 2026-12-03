@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 class LoanFormTest {
 
     private static final LoanEntry FIRST =
-            new LoanEntry("1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "");
+            new LoanEntry("1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "PL", "REPRESENTATION", "DIGITAL", "");
     private static final LoanEntry SECOND =
-            new LoanEntry("1002", "01", "2026-12-01", "MANUAL_UNPAIDS", "PL", "TECHNICAL_DEFAULT", "");
+            new LoanEntry("1002", "01", "2026-12-01", "MANUAL_UNPAIDS", "PL", "TECHNICAL_DEFAULT", "DIGITAL", "");
 
     @Test
     void addingALoanPutsABlankOneAtTheEnd() {
@@ -37,7 +37,7 @@ class LoanFormTest {
 
     @Test
     void problemsNameTheRowTheWayThePresenterSeesIt() {
-        var form = new LoanForm(List.of(FIRST, new LoanEntry("1002", "01", "soon", "MANUAL_UNPAIDS", "PL", "", "")));
+        var form = new LoanForm(List.of(FIRST, new LoanEntry("1002", "01", "soon", "MANUAL_UNPAIDS", "PL", "", "DIGITAL", "")));
 
         assertEquals(List.of("Row 2: anchor date must be a date such as 2026-12-01", "Row 2: scenario is required"),
                 form.problems());
@@ -52,16 +52,16 @@ class LoanFormTest {
     void aCompleteFormBecomesCandidatesInOrder() {
         assertEquals(List.of(
                 new Candidate(new LoanReference("1001", "01"), LocalDate.of(2026, 11, 25), "AUTOMATED_UNPAIDS",
-                        Map.of("context", "PL", "scenario", "REPRESENTATION")),
+                        Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")),
                 new Candidate(new LoanReference("1002", "01"), LocalDate.of(2026, 12, 1), "MANUAL_UNPAIDS",
-                        Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT"))),
+                        Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT", "customer-type", "DIGITAL"))),
                 new LoanForm(List.of(FIRST, SECOND)).candidates());
     }
 
     @Test
     void theFormStartsFromTheConfiguredSampleLoans() {
         var sample = new SampleLoan("1001", "01", LocalDate.of(2026, 11, 25), "AUTOMATED_UNPAIDS",
-                Map.of("context", "PL", "scenario", "REPRESENTATION"));
+                Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL"));
 
         assertEquals(new LoanForm(List.of(FIRST)), LoanForm.from(List.of(sample)));
     }

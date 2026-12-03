@@ -18,7 +18,7 @@ class StrategyBooksTest {
     private static final Map<String, String> CRITERIA = Map.of("context", "PL", "scenario", "REPRESENTATION");
 
     private static CommunicationProperties letter(String code, Integer day) {
-        return new CommunicationProperties(code, Channel.LETTER, day, "T_" + code);
+        return new CommunicationProperties(code, Channel.POSTAL, day, "T_" + code);
     }
 
     private static StrategyProperties strategy(String name, Map<String, String> criteria, CommunicationProperties... communications) {
@@ -34,8 +34,22 @@ class StrategyBooksTest {
         assertEquals(new Strategy("pl-representation",
                 new Criteria(CRITERIA),
                 new Sequence(List.of(
-                        new Communication("L1", Channel.LETTER, 3, "T_L1"),
-                        new Communication("L2", Channel.LETTER, 10, "T_L2")))), selected);
+                        new Communication("L1", Channel.POSTAL, 3, "T_L1"),
+                        new Communication("L2", Channel.POSTAL, 10, "T_L2")))), selected);
+    }
+
+    @Test
+    void aCommunicationWithoutATemplateIsAcceptedForAnSmsAndRefusedForAnEmail() {
+        var sms = new CommunicationProperties("S1", Channel.SMS, 1, null);
+        var email = new CommunicationProperties("E1", Channel.EMAIL, 1, null);
+
+        var book = StrategyBooks.from(List.of(strategy("pl-representation", CRITERIA, sms)));
+        var e = assertThrows(IllegalArgumentException.class,
+                () -> StrategyBooks.from(List.of(strategy("pl-representation", CRITERIA, email))));
+
+        assertEquals(new Strategy("pl-representation", new Criteria(CRITERIA),
+                new Sequence(List.of(new Communication("S1", Channel.SMS, 1, null)))), book.select(CRITERIA));
+        assertTrue(e.getMessage().contains("E1 needs a template"));
     }
 
     @Test

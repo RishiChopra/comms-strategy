@@ -32,7 +32,7 @@ class InMemoryEntryStoreTest {
 
     private static List<PlannedEntry> entries(String strategy, LocalDate anchor) {
         return List.of(new PlannedEntry(LOAN, strategy, new ScheduledCommunication(
-                new Communication("REP-1", Channel.LETTER, 3, "T1"), anchor.plusDays(3))));
+                new Communication("REP-1", Channel.POSTAL, 3, "T1"), anchor.plusDays(3))));
     }
 
     @Test

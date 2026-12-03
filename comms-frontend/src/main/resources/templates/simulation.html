@@ -40,6 +40,7 @@
             <th style="width: 13rem">Origin</th>
             <th style="width: 5rem">Context</th>
             <th style="width: 13rem">Scenario</th>
+            <th style="width: 11rem">Customer type</th>
             <th style="width: 9rem">Loan status</th>
             <th style="width: 3rem" aria-label="Remove"></th>
         </tr>
@@ -56,6 +57,7 @@
             <td><sl:input th:name="|loans[${row.index}].origin|" th:value="${loan.origin}" aria-label="Origin" placeholder="AUTOMATED_UNPAIDS"/></td>
             <td><sl:input th:name="|loans[${row.index}].context|" th:value="${loan.context}" aria-label="Context" placeholder="PL"/></td>
             <td><sl:input th:name="|loans[${row.index}].scenario|" th:value="${loan.scenario}" aria-label="Scenario" placeholder="REPRESENTATION"/></td>
+            <td><sl:input th:name="|loans[${row.index}].customerType|" th:value="${loan.customerType}" aria-label="Customer type" placeholder="DIGITAL"/></td>
             <td><sl:input th:name="|loans[${row.index}].loanStatus|" th:value="${loan.loanStatus}" aria-label="Loan status" placeholder="optional"/></td>
             <td data-align="end">
                 <sl:button variant="ghost" size="icon-sm" aria-label="Remove loan" hx-include="#loan-form"
@@ -118,7 +120,7 @@
                     <td>
                         <div class="step-list">
                             <div class="step" th:each="step : ${row.steps}">
-                                <span th:text="${step.code + ' ' + step.channel + ' ' + #temporals.format(step.dueDate, 'dd MMM yyyy')}">REP-1 LETTER 28 Nov 2026</span>
+                                <span th:text="${step.code + ' ' + step.channel + ' ' + #temporals.format(step.dueDate, 'dd MMM yyyy')}">REP-1 POSTAL 28 Nov 2026</span>
                                 <sl:badge variant="destructive" th:if="${step.overdue}">overdue</sl:badge>
                             </div>
                         </div>

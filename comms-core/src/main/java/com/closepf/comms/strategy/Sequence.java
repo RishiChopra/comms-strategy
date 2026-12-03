@@ -16,7 +16,7 @@ public record Sequence(List<Communication> communications) {
             throw new IllegalArgumentException("A sequence needs at least one communication");
         }
         requireUniqueCodes(communications);
-        requireIncreasingDays(communications);
+        requireDaysNeverGoBack(communications);
     }
 
     /** Each communication falls {@code day} calendar days after the anchor. */
@@ -33,14 +33,14 @@ public record Sequence(List<Communication> communications) {
         }
     }
 
-    /** Each communication must fall on a later day than the one before it. */
-    private static void requireIncreasingDays(List<Communication> communications) {
+    /** Several communications may share a day (an email and an SMS); none may come before the one listed earlier. */
+    private static void requireDaysNeverGoBack(List<Communication> communications) {
         IntStream.range(1, communications.size())
-                .filter(i -> communications.get(i).day() <= communications.get(i - 1).day())
+                .filter(i -> communications.get(i).day() < communications.get(i - 1).day())
                 .findFirst()
                 .ifPresent(i -> {
                     throw new IllegalArgumentException("Communication " + communications.get(i).code()
-                            + " must come on a later day than " + communications.get(i - 1).code());
+                            + " must not come on an earlier day than " + communications.get(i - 1).code());
                 });
     }
 }

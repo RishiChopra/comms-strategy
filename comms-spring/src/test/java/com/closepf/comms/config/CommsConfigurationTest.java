@@ -30,26 +30,62 @@ class CommsConfigurationTest {
                 .bind("communication", CommunicationSettings.class).get();
     }
 
-    private static Strategy strategy(String name, String scenario, Communication... sequence) {
-        return new Strategy(name, new Criteria(Map.of("context", "PL", "scenario", scenario)), new Sequence(List.of(sequence)));
+    private static Strategy strategy(String name, String scenario, String customerType, Communication... sequence) {
+        return new Strategy(name,
+                new Criteria(Map.of("context", "PL", "scenario", scenario, "customer-type", customerType)),
+                new Sequence(List.of(sequence)));
+    }
+
+    private static Communication email(String code, int day, String template) {
+        return new Communication(code, Channel.EMAIL, day, template);
+    }
+
+    private static Communication sms(String code, int day) {
+        return new Communication(code, Channel.SMS, day, null);
+    }
+
+    private static Communication dial(String code, int day) {
+        return new Communication(code, Channel.OUTBOUND_DIAL, day, null);
+    }
+
+    private static Communication postal(String code, int day, String template) {
+        return new Communication(code, Channel.POSTAL, day, template);
     }
 
     @Test
-    void yamlBindsAndSelectsEachPlScenario() throws IOException {
+    void yamlBindsAndSelectsTheDigitalRepresentationPathway() throws IOException {
         var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
 
-        assertEquals(strategy("pl-representation", "REPRESENTATION",
-                        new Communication("REP-1", Channel.LETTER, 3, "PL_REP_1"),
-                        new Communication("REP-2", Channel.LETTER, 10, "PL_REP_2")),
-                book.select(Map.of("context", "PL", "scenario", "REPRESENTATION")));
-        assertEquals(strategy("pl-technical-default", "TECHNICAL_DEFAULT",
-                        new Communication("TD-1", Channel.LETTER, 5, "PL_TD_1"),
-                        new Communication("TD-2", Channel.LETTER, 14, "PL_TD_2")),
-                book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")));
-        assertEquals(strategy("pl-no-dd-mandate", "NO_DD_MANDATE",
-                        new Communication("MAN-1", Channel.LETTER, 2, "PL_MAN_1"),
-                        new Communication("MAN-2", Channel.LETTER, 12, "PL_MAN_2")),
-                book.select(Map.of("context", "PL", "scenario", "NO_DD_MANDATE")));
+        assertEquals(strategy("MP_DIGI_REP", "REPRESENTATION", "DIGITAL",
+                        email("MP_DIGI_REP_01", 1, "CBP-AR-E-MP"), sms("MP_DIGI_REP_02", 1),
+                        email("MP_DIGI_REP_03", 6, "CBP-AR-E-REM1"), sms("MP_DIGI_REP_04", 6),
+                        dial("MP_DIGI_REP_05", 8), postal("MP_DIGI_REP_06", 11, "CBP-AR-NOD"),
+                        email("MP_DIGI_REP_07", 14, "CBP-AR-E-REM2"), sms("MP_DIGI_REP_08", 14),
+                        dial("MP_DIGI_REP_09", 17), email("MP_DIGI_REP_10", 21, "CBP-AR-E-REM3"),
+                        sms("MP_DIGI_REP_11", 21), sms("MP_DIGI_REP_12", 24)),
+                book.select(Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")));
+    }
+
+    @Test
+    void yamlBindsAndSelectsTheNonDigitalRepresentationPathway() throws IOException {
+        var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
+
+        assertEquals(strategy("MP_NON_DIGI_REP", "REPRESENTATION", "NON_DIGITAL",
+                        postal("MP_NON_DIGI_REP_01", 1, "CBP-AR-MP"), sms("MP_NON_DIGI_REP_02", 1),
+                        postal("MP_NON_DIGI_REP_03", 6, "CBP-AR-REM1"), sms("MP_NON_DIGI_REP_04", 6),
+                        dial("MP_NON_DIGI_REP_05", 8), postal("MP_NON_DIGI_REP_06", 11, "CBP-AR-NOD"),
+                        sms("MP_NON_DIGI_REP_07", 14), dial("MP_NON_DIGI_REP_08", 17),
+                        postal("MP_NON_DIGI_REP_09", 21, "CBP-AR-REM3"), sms("MP_NON_DIGI_REP_10", 21),
+                        sms("MP_NON_DIGI_REP_11", 24)),
+                book.select(Map.of("context", "PL", "scenario", "REPRESENTATION", "customer-type", "NON_DIGITAL")));
+    }
+
+    @Test
+    void everyTechnicalDefaultPathwayIsSelectedByItsScenarioAndCustomerType() throws IOException {
+        var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
+
+        assertEquals("MP_DIGI_TECD", book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT", "customer-type", "DIGITAL")).name());
+        assertEquals("MP_NON_DIGI_TECD", book.select(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT", "customer-type", "NON_DIGITAL")).name());
     }
 
     @Test
@@ -57,6 +93,8 @@ class CommsConfigurationTest {
         var book = new CommsConfiguration().strategyBook(bind("communications.yml"));
 
         assertThrows(NoApplicableStrategyException.class,
-                () -> book.select(Map.of("context", "CL", "scenario", "REPRESENTATION")));
+                () -> book.select(Map.of("context", "CL", "scenario", "REPRESENTATION", "customer-type", "DIGITAL")));
+        assertThrows(NoApplicableStrategyException.class,
+                () -> book.select(Map.of("context", "PL", "scenario", "NO_DD_MANDATE", "customer-type", "DIGITAL")));
     }
 }

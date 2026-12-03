@@ -36,7 +36,7 @@ class StrategyControllerTest {
     private static String[] loan(int row, String number, String suffix, String anchorDate, String origin, String scenario, String status) {
         String p = "loans%5B" + row + "%5D.";
         return new String[] {p + "loanNumber=" + number, p + "loanSuffix=" + suffix, p + "anchorDate=" + anchorDate,
-                p + "origin=" + origin, p + "context=PL", p + "scenario=" + scenario, p + "loanStatus=" + status};
+                p + "origin=" + origin, p + "context=PL", p + "scenario=" + scenario, p + "customerType=DIGITAL", p + "loanStatus=" + status};
     }
 
     private static String[] join(String[]... parts) {
@@ -68,8 +68,8 @@ class StrategyControllerTest {
         var response = get("/strategies");
 
         assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "pl-representation", "pl-technical-default", "pl-no-dd-mandate",
-                "scenario: REPRESENTATION", "REP-1", "PL_REP_2", "LETTER", "placeholders");
+        assertContainsAll(response.body(), "MP_DIGI_REP", "MP_DIGI_TECD", "MP_NON_DIGI_REP", "MP_NON_DIGI_TECD",
+                "scenario: REPRESENTATION", "customer-type: DIGITAL", "MP_DIGI_REP_01", "CBP-AR-E-MP", "OUTBOUND_DIAL", "TBC_");
         assertFalse(response.body().contains("<input"));
         assertFalse(response.body().contains("Export"));
     }
@@ -97,7 +97,7 @@ class StrategyControllerTest {
         var response = get("/simulation");
 
         assertEquals(200, response.statusCode());
-        assertContainsAll(response.body(), "loans[0].loanNumber", "value=\"1001\"", "loans[5].scenario",
+        assertContainsAll(response.body(), "loans[0].loanNumber", "value=\"1001\"", "loans[6].scenario", "loans[0].customerType",
                 "AUTOMATED_UNPAIDS", "Add loan", "Remove", "htmx.min.js");
         assertEquals(200, get("/webjars/htmx.org/dist/htmx.min.js").statusCode());
     }
@@ -105,14 +105,14 @@ class StrategyControllerTest {
     @Test
     void runningTheSimulationReturnsOneRowPerLoanWithEachKindOfOutcome() throws Exception {
         var response = post("/simulation/run", join(
-                loan(0, "1001", "01", "2026-11-25", "AUTOMATED_UNPAIDS", "REPRESENTATION", ""),
+                loan(0, "1001", "01", "2026-12-01", "AUTOMATED_UNPAIDS", "REPRESENTATION", ""),
                 loan(1, "1004", "01", "2026-11-20", "AUTOMATED_UNPAIDS", "REPRESENTATION", "PAID_OFF"),
                 loan(2, "1005", "01", "2026-12-01", "MANUAL_UNPAIDS", "SOMETHING_NEW", ""),
-                loan(3, "1001", "01", "2026-11-25", "MANUAL_UNPAIDS", "REPRESENTATION", "")));
+                loan(3, "1001", "01", "2026-12-01", "MANUAL_UNPAIDS", "REPRESENTATION", "")));
 
         assertEquals(200, response.statusCode());
         assertContainsAll(response.body(), "Planned", "Skipped", "No strategy",
-                "pl-representation", "loan is paid off", "no strategy matches", "already planned for anchor date");
+                "MP_DIGI_REP", "loan is paid off", "no strategy matches", "already planned for anchor date");
     }
 
     @Test

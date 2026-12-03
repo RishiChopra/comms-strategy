@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SequenceTest {
 
-    private static final Communication DAY_30 = new Communication("SF_30", Channel.LETTER, 30, "shortfall-30");
-    private static final Communication DAY_60 = new Communication("SF_60", Channel.LETTER, 60, "shortfall-60");
-    private static final Communication DAY_90 = new Communication("SF_90", Channel.LETTER, 90, "shortfall-90");
+    private static final Communication DAY_30 = new Communication("SF_30", Channel.POSTAL, 30, "shortfall-30");
+    private static final Communication DAY_60 = new Communication("SF_60", Channel.POSTAL, 60, "shortfall-60");
+    private static final Communication DAY_90 = new Communication("SF_90", Channel.POSTAL, 90, "shortfall-90");
 
     @Test
     void eachCommunicationIsDueItsNumberOfDaysAfterTheAnchor() {
@@ -40,23 +40,43 @@ class SequenceTest {
     }
 
     @Test
-    void daysMustIncrease() {
+    void daysMustNotGoBack() {
         assertThrows(IllegalArgumentException.class, () -> new Sequence(List.of(DAY_60, DAY_30)));
-        assertThrows(IllegalArgumentException.class, () ->
-                new Sequence(List.of(DAY_30, new Communication("OTHER", Channel.EMAIL, 30, "t"))));
+    }
+
+    @Test
+    void severalCommunicationsMayFallOnTheSameDayInTheOrderListed() {
+        var email = new Communication("DIGI_01", Channel.EMAIL, 1, "CBP-AR-E-MP");
+        var sms = new Communication("DIGI_02", Channel.SMS, 1, null);
+        var sequence = new Sequence(List.of(email, sms));
+
+        assertEquals(List.of(
+                new ScheduledCommunication(email, LocalDate.of(2026, 12, 2)),
+                new ScheduledCommunication(sms, LocalDate.of(2026, 12, 2))), sequence.plan(LocalDate.of(2026, 12, 1)));
     }
 
     @Test
     void codesMustBeUnique() {
         assertThrows(IllegalArgumentException.class, () ->
-                new Sequence(List.of(DAY_30, new Communication("SF_30", Channel.LETTER, 60, "t"))));
+                new Sequence(List.of(DAY_30, new Communication("SF_30", Channel.POSTAL, 60, "t"))));
     }
 
     @Test
-    void aCommunicationNeedsACodeAChannelATemplateAndADayThatIsNotNegative() {
-        assertThrows(IllegalArgumentException.class, () -> new Communication("", Channel.LETTER, 1, "t"));
+    void aCommunicationNeedsACodeAChannelAndADayThatIsNotNegative() {
+        assertThrows(IllegalArgumentException.class, () -> new Communication("", Channel.POSTAL, 1, "t"));
         assertThrows(IllegalArgumentException.class, () -> new Communication("A", null, 1, "t"));
-        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.LETTER, -1, "t"));
-        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.LETTER, 1, " "));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.POSTAL, -1, "t"));
+    }
+
+    @Test
+    void postalAndEmailNeedATemplate() {
+        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.POSTAL, 1, " "));
+        assertThrows(IllegalArgumentException.class, () -> new Communication("A", Channel.EMAIL, 1, null));
+    }
+
+    @Test
+    void anSmsOrAnOutboundDialNeedsNoTemplateAndHasAnEmptyOne() {
+        assertEquals("", new Communication("A", Channel.SMS, 1, null).template());
+        assertEquals("", new Communication("B", Channel.OUTBOUND_DIAL, 8, " ").template());
     }
 }

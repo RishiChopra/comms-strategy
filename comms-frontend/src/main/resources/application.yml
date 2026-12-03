@@ -1,38 +1,89 @@
 frontend:
-  notice: "Sample configuration: the days, channels and templates below are placeholders until the business confirms them."
+  notice: "Days and channels come from the business sheets. Templates marked TBC_ are not known yet."
 
   # INVENTED loans for the simulation page. Never put real loan numbers here.
   sample-loans:
-    - { loan-number: "1001", loan-suffix: "01", anchor-date: "2026-11-25", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION } }
-    - { loan-number: "1002", loan-suffix: "01", anchor-date: "2026-12-01", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: TECHNICAL_DEFAULT } }
-    - { loan-number: "1003", loan-suffix: "02", anchor-date: "2026-12-02", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: NO_DD_MANDATE } }
-    - { loan-number: "1004", loan-suffix: "01", anchor-date: "2026-11-20", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION, loan-status: PAID_OFF } }
-    - { loan-number: "1005", loan-suffix: "01", anchor-date: "2026-12-01", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: SOMETHING_NEW } }
-    - { loan-number: "1001", loan-suffix: "01", anchor-date: "2026-11-25", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION } }
+    - { loan-number: "1001", loan-suffix: "01", anchor-date: "2026-12-01", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION, customer-type: NON_DIGITAL } }
+    - { loan-number: "1002", loan-suffix: "01", anchor-date: "2026-12-02", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION, customer-type: DIGITAL } }
+    - { loan-number: "1003", loan-suffix: "02", anchor-date: "2026-12-02", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: TECHNICAL_DEFAULT, customer-type: DIGITAL } }
+    - { loan-number: "1004", loan-suffix: "01", anchor-date: "2026-12-03", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: TECHNICAL_DEFAULT, customer-type: NON_DIGITAL } }
+    - { loan-number: "1005", loan-suffix: "01", anchor-date: "2026-11-20", origin: AUTOMATED_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION, customer-type: DIGITAL, loan-status: PAID_OFF } }
+    - { loan-number: "1006", loan-suffix: "01", anchor-date: "2026-12-01", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: SOMETHING_NEW, customer-type: DIGITAL } }
+    - { loan-number: "1001", loan-suffix: "01", anchor-date: "2026-12-01", origin: MANUAL_UNPAIDS, attributes: { context: PL, scenario: REPRESENTATION, customer-type: NON_DIGITAL } }
 
-# Same shape the batch jobs read. PLACEHOLDER days, channels and templates.
+# Same shape the batch jobs read. The four missed-payment pathways from the business sheets.
+# Templates marked TBC_ are not known yet (the sheet leaves them blank).
 communication:
   strategies:
-    - name: pl-representation
+    - name: MP_DIGI_REP
       criteria:
         context: PL
         scenario: REPRESENTATION
+        customer-type: DIGITAL
       sequence:
-        - { code: REP-1, channel: LETTER, day: 3,  template: PL_REP_1 }
-        - { code: REP-2, channel: LETTER, day: 10, template: PL_REP_2 }
+        - { code: MP_DIGI_REP_01, channel: EMAIL, day: 1, template: CBP-AR-E-MP }
+        - { code: MP_DIGI_REP_02, channel: SMS, day: 1 }
+        - { code: MP_DIGI_REP_03, channel: EMAIL, day: 6, template: CBP-AR-E-REM1 }
+        - { code: MP_DIGI_REP_04, channel: SMS, day: 6 }
+        - { code: MP_DIGI_REP_05, channel: OUTBOUND_DIAL, day: 8 }
+        - { code: MP_DIGI_REP_06, channel: POSTAL, day: 11, template: CBP-AR-NOD }
+        - { code: MP_DIGI_REP_07, channel: EMAIL, day: 14, template: CBP-AR-E-REM2 }
+        - { code: MP_DIGI_REP_08, channel: SMS, day: 14 }
+        - { code: MP_DIGI_REP_09, channel: OUTBOUND_DIAL, day: 17 }
+        - { code: MP_DIGI_REP_10, channel: EMAIL, day: 21, template: CBP-AR-E-REM3 }
+        - { code: MP_DIGI_REP_11, channel: SMS, day: 21 }
+        - { code: MP_DIGI_REP_12, channel: SMS, day: 24 }
 
-    - name: pl-technical-default
+    - name: MP_DIGI_TECD
       criteria:
         context: PL
         scenario: TECHNICAL_DEFAULT
+        customer-type: DIGITAL
       sequence:
-        - { code: TD-1, channel: LETTER, day: 5,  template: PL_TD_1 }
-        - { code: TD-2, channel: LETTER, day: 14, template: PL_TD_2 }
+        - { code: MP_DIGI_TECD_01, channel: EMAIL, day: 1, template: CBP-AR-E-MP_TD }
+        - { code: MP_DIGI_TECD_02, channel: SMS, day: 1 }
+        - { code: MP_DIGI_TECD_03, channel: EMAIL, day: 5, template: CBP-AR-E-REM1 }
+        - { code: MP_DIGI_TECD_04, channel: SMS, day: 5 }
+        - { code: MP_DIGI_TECD_05, channel: OUTBOUND_DIAL, day: 7 }
+        - { code: MP_DIGI_TECD_06, channel: POSTAL, day: 11, template: CBP-AR-NOD }
+        - { code: MP_DIGI_TECD_07, channel: EMAIL, day: 14, template: CBP-AR-E-REM2 }
+        - { code: MP_DIGI_TECD_08, channel: SMS, day: 14 }
+        - { code: MP_DIGI_TECD_09, channel: OUTBOUND_DIAL, day: 17 }
+        - { code: MP_DIGI_TECD_10, channel: EMAIL, day: 21, template: CBP-AR-E-REM3 }
+        - { code: MP_DIGI_TECD_11, channel: SMS, day: 21 }
+        - { code: MP_DIGI_TECD_12, channel: SMS, day: 24 }
 
-    - name: pl-no-dd-mandate
+    - name: MP_NON_DIGI_REP
       criteria:
         context: PL
-        scenario: NO_DD_MANDATE
+        scenario: REPRESENTATION
+        customer-type: NON_DIGITAL
       sequence:
-        - { code: MAN-1, channel: LETTER, day: 2,  template: PL_MAN_1 }
-        - { code: MAN-2, channel: LETTER, day: 12, template: PL_MAN_2 }
+        - { code: MP_NON_DIGI_REP_01, channel: POSTAL, day: 1, template: CBP-AR-MP }
+        - { code: MP_NON_DIGI_REP_02, channel: SMS, day: 1 }
+        - { code: MP_NON_DIGI_REP_03, channel: POSTAL, day: 6, template: CBP-AR-REM1 }
+        - { code: MP_NON_DIGI_REP_04, channel: SMS, day: 6 }
+        - { code: MP_NON_DIGI_REP_05, channel: OUTBOUND_DIAL, day: 8 }
+        - { code: MP_NON_DIGI_REP_06, channel: POSTAL, day: 11, template: CBP-AR-NOD }
+        - { code: MP_NON_DIGI_REP_07, channel: SMS, day: 14 }
+        - { code: MP_NON_DIGI_REP_08, channel: OUTBOUND_DIAL, day: 17 }
+        - { code: MP_NON_DIGI_REP_09, channel: POSTAL, day: 21, template: CBP-AR-REM3 }
+        - { code: MP_NON_DIGI_REP_10, channel: SMS, day: 21 }
+        - { code: MP_NON_DIGI_REP_11, channel: SMS, day: 24 }
+
+    - name: MP_NON_DIGI_TECD
+      criteria:
+        context: PL
+        scenario: TECHNICAL_DEFAULT
+        customer-type: NON_DIGITAL
+      sequence:
+        - { code: MP_NON_DIGI_TECD_01, channel: POSTAL, day: 1, template: TBC_MP_NON_DIGI_TECD_01 }
+        - { code: MP_NON_DIGI_TECD_02, channel: SMS, day: 1 }
+        - { code: MP_NON_DIGI_TECD_03, channel: POSTAL, day: 5, template: TBC_MP_NON_DIGI_TECD_03 }
+        - { code: MP_NON_DIGI_TECD_04, channel: SMS, day: 5 }
+        - { code: MP_NON_DIGI_TECD_05, channel: OUTBOUND_DIAL, day: 7 }
+        - { code: MP_NON_DIGI_TECD_06, channel: POSTAL, day: 11, template: TBC_MP_NON_DIGI_TECD_06 }
+        - { code: MP_NON_DIGI_TECD_07, channel: OUTBOUND_DIAL, day: 17 }
+        - { code: MP_NON_DIGI_TECD_08, channel: POSTAL, day: 21, template: TBC_MP_NON_DIGI_TECD_08 }
+        - { code: MP_NON_DIGI_TECD_09, channel: SMS, day: 21 }
+        - { code: MP_NON_DIGI_TECD_10, channel: SMS, day: 24 }

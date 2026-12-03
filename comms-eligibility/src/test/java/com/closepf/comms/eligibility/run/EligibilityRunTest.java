@@ -36,8 +36,8 @@ class EligibilityRunTest {
 
     private static final LocalDate ANCHOR = LocalDate.of(2026, 12, 1);
 
-    private static final Communication REP_1 = new Communication("REP-1", Channel.LETTER, 3, "T1");
-    private static final Communication REP_2 = new Communication("REP-2", Channel.LETTER, 10, "T2");
+    private static final Communication REP_1 = new Communication("REP-1", Channel.POSTAL, 3, "T1");
+    private static final Communication REP_2 = new Communication("REP-2", Channel.POSTAL, 10, "T2");
 
     private final Planner planner = new Planner(new StrategyBook(List.of(
             new Strategy("representation",
@@ -45,7 +45,7 @@ class EligibilityRunTest {
                     new Sequence(List.of(REP_1, REP_2))),
             new Strategy("technical-default",
                     new Criteria(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")),
-                    new Sequence(List.of(new Communication("TD-1", Channel.LETTER, 5, "T3")))))));
+                    new Sequence(List.of(new Communication("TD-1", Channel.POSTAL, 5, "T3")))))));
 
     private final InMemoryEntryStore store = new InMemoryEntryStore();
 

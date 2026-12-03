@@ -20,7 +20,7 @@ class StrategyCardsTest {
     }
 
     private static Communication letter(String code, int day, String template) {
-        return new Communication(code, Channel.LETTER, day, template);
+        return new Communication(code, Channel.POSTAL, day, template);
     }
 
     @Test
@@ -32,11 +32,11 @@ class StrategyCardsTest {
         assertEquals(List.of(
                 new StrategyCard("pl-representation",
                         List.of(new Condition("context", "PL"), new Condition("scenario", "REPRESENTATION")),
-                        List.of(new TimelineStep("REP-1", Channel.LETTER, 3, "T1", 30),
-                                new TimelineStep("REP-2", Channel.LETTER, 10, "T2", 100))),
+                        List.of(new TimelineStep("REP-1", Channel.POSTAL, 3, "T1", 30),
+                                new TimelineStep("REP-2", Channel.POSTAL, 10, "T2", 100))),
                 new StrategyCard("pl-no-dd-mandate",
                         List.of(new Condition("context", "PL"), new Condition("scenario", "NO_DD_MANDATE")),
-                        List.of(new TimelineStep("MAN-1", Channel.LETTER, 2, "T3", 100)))),
+                        List.of(new TimelineStep("MAN-1", Channel.POSTAL, 2, "T3", 100)))),
                 StrategyCards.from(book));
     }
 
@@ -46,9 +46,9 @@ class StrategyCardsTest {
                 strategy("s", "REPRESENTATION", letter("A", 1, "T"), letter("B", 2, "T"), letter("C", 3, "T"))));
 
         assertEquals(List.of(
-                new TimelineStep("A", Channel.LETTER, 1, "T", 33),
-                new TimelineStep("B", Channel.LETTER, 2, "T", 67),
-                new TimelineStep("C", Channel.LETTER, 3, "T", 100)),
+                new TimelineStep("A", Channel.POSTAL, 1, "T", 33),
+                new TimelineStep("B", Channel.POSTAL, 2, "T", 67),
+                new TimelineStep("C", Channel.POSTAL, 3, "T", 100)),
                 StrategyCards.from(book).getFirst().steps());
     }
 
@@ -56,7 +56,7 @@ class StrategyCardsTest {
     void aSingleCommunicationOnDayZeroSitsAtTheStartWithoutDividingByZero() {
         var book = new StrategyBook(List.of(strategy("s", "REPRESENTATION", letter("A", 0, "T"))));
 
-        assertEquals(List.of(new TimelineStep("A", Channel.LETTER, 0, "T", 0)),
+        assertEquals(List.of(new TimelineStep("A", Channel.POSTAL, 0, "T", 0)),
                 StrategyCards.from(book).getFirst().steps());
     }
 }

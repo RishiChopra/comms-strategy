@@ -46,8 +46,8 @@
                         <tr th:each="step : ${card.steps}">
                             <td th:text="${step.day}">3</td>
                             <td th:text="${step.code}">REP-1</td>
-                            <td th:text="${step.channel}">LETTER</td>
-                            <td th:text="${step.template}">PL_REP_1</td>
+                            <td th:text="${step.channel}">POSTAL</td>
+                            <td th:text="${step.template.isEmpty() ? '-' : step.template}">CBP-AR-E-MP</td>
                         </tr>
                         </tbody>
                     </sl:table>

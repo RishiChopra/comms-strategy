@@ -26,7 +26,7 @@ class EligibilityReportTest {
 
     private static PlannedEntry entry(String loanNumber, String code) {
         return new PlannedEntry(new LoanReference(loanNumber, "01"), "representation",
-                new ScheduledCommunication(new Communication(code, Channel.LETTER, 3, "T"), LocalDate.of(2026, 12, 4)));
+                new ScheduledCommunication(new Communication(code, Channel.POSTAL, 3, "T"), LocalDate.of(2026, 12, 4)));
     }
 
     private final PlannedCandidate first = new PlannedCandidate(candidate("1001"), List.of(entry("1001", "REP-1"), entry("1001", "REP-2")));

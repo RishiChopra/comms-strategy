@@ -1,6 +1,9 @@
 package com.closepf.comms.strategy;
 
-/** One communication in a sequence, as written in configuration: "on day 30, send this letter". */
+/**
+ * One communication in a sequence, as written in configuration: "on day 30, send this letter".
+ * The template is required for the channels that use one (postal, email) and is empty for the others.
+ */
 public record Communication(String code, Channel channel, int day, String template) {
 
     public Communication {
@@ -13,8 +16,9 @@ public record Communication(String code, Channel channel, int day, String templa
         if (day < 0) {
             throw new IllegalArgumentException("Communication " + code + " has a negative day: " + day);
         }
-        if (template == null || template.isBlank()) {
+        if (channel.needsTemplate() && (template == null || template.isBlank())) {
             throw new IllegalArgumentException("Communication " + code + " needs a template");
         }
+        template = template == null ? "" : template.trim();
     }
 }

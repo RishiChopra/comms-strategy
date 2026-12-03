@@ -22,8 +22,8 @@ class SimulationTest {
     private static final StrategyBook BOOK = new StrategyBook(List.of(new Strategy("representation",
             new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
             new Sequence(List.of(
-                    new Communication("REP-1", Channel.LETTER, 3, "T1"),
-                    new Communication("REP-2", Channel.LETTER, 10, "T2"))))));
+                    new Communication("REP-1", Channel.POSTAL, 3, "T1"),
+                    new Communication("REP-2", Channel.POSTAL, 10, "T2"))))));
 
     private final Simulation simulation = new Simulation(List.of(new PaidOffLoanRule()));
 
@@ -41,8 +41,8 @@ class SimulationTest {
 
         assertEquals(new SimulationResult(List.of(
                 new ResultRow("1001/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.PLANNED, "representation", List.of(
-                        new PlannedStep("REP-1", Channel.LETTER, LocalDate.of(2026, 12, 4), false),
-                        new PlannedStep("REP-2", Channel.LETTER, LocalDate.of(2026, 12, 11), false))))), result);
+                        new PlannedStep("REP-1", Channel.POSTAL, LocalDate.of(2026, 12, 4), false),
+                        new PlannedStep("REP-2", Channel.POSTAL, LocalDate.of(2026, 12, 11), false))))), result);
     }
 
     @Test
@@ -50,8 +50,8 @@ class SimulationTest {
         var result = simulation.run(BOOK, List.of(candidate("1001", representation())), LocalDate.of(2026, 12, 11));
 
         assertEquals(List.of(
-                new PlannedStep("REP-1", Channel.LETTER, LocalDate.of(2026, 12, 4), true),
-                new PlannedStep("REP-2", Channel.LETTER, LocalDate.of(2026, 12, 11), false)),
+                new PlannedStep("REP-1", Channel.POSTAL, LocalDate.of(2026, 12, 4), true),
+                new PlannedStep("REP-2", Channel.POSTAL, LocalDate.of(2026, 12, 11), false)),
                 result.rows().getFirst().steps());
     }
 
@@ -66,8 +66,8 @@ class SimulationTest {
 
         assertEquals(new SimulationResult(List.of(
                 new ResultRow("1001/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.PLANNED, "representation", List.of(
-                        new PlannedStep("REP-1", Channel.LETTER, LocalDate.of(2026, 12, 4), false),
-                        new PlannedStep("REP-2", Channel.LETTER, LocalDate.of(2026, 12, 11), false))),
+                        new PlannedStep("REP-1", Channel.POSTAL, LocalDate.of(2026, 12, 4), false),
+                        new PlannedStep("REP-2", Channel.POSTAL, LocalDate.of(2026, 12, 11), false))),
                 new ResultRow("1002/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.SKIPPED, "loan is paid off", List.of()),
                 new ResultRow("1003/01", ANCHOR, "AUTOMATED_UNPAIDS", OutcomeKind.NO_STRATEGY,
                         "no strategy matches {context=PL, scenario=SOMETHING_NEW}", List.of()),

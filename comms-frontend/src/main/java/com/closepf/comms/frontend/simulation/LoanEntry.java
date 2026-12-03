@@ -11,7 +11,10 @@ import java.util.Map;
 
 /** One loan on the simulation page, as the presenter typed it. Nothing is checked until {@link #problems()} is asked. */
 public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate, String origin,
-                        String context, String scenario, String loanStatus) {
+                        String context, String scenario, String customerType, String loanStatus) {
+
+    /** The attribute the strategies test for a digital or non-digital customer (DIGITAL or NON_DIGITAL). */
+    static final String CUSTOMER_TYPE = "customer-type";
 
     public LoanEntry {
         loanNumber = clean(loanNumber);
@@ -20,6 +23,7 @@ public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate,
         origin = clean(origin);
         context = clean(context);
         scenario = clean(scenario);
+        customerType = clean(customerType);
         loanStatus = clean(loanStatus);
     }
 
@@ -28,13 +32,14 @@ public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate,
     }
 
     public static LoanEntry blank() {
-        return new LoanEntry("", "", "", "", "", "", "");
+        return new LoanEntry("", "", "", "", "", "", "", "");
     }
 
     public static LoanEntry from(SampleLoan loan) {
         Map<String, String> attributes = loan.attributes();
         return new LoanEntry(loan.loanNumber(), loan.loanSuffix(), String.valueOf(loan.anchorDate()), loan.origin(),
-                attributes.get("context"), attributes.get("scenario"), attributes.get(PaidOffLoanRule.STATUS_ATTRIBUTE));
+                attributes.get("context"), attributes.get("scenario"), attributes.get(CUSTOMER_TYPE),
+                attributes.get(PaidOffLoanRule.STATUS_ATTRIBUTE));
     }
 
     /** What is wrong with this loan, in plain words; empty when it can be run. */
@@ -46,6 +51,7 @@ public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate,
         if (origin.isEmpty()) problems.add("origin is required");
         if (context.isEmpty()) problems.add("context is required");
         if (scenario.isEmpty()) problems.add("scenario is required");
+        if (customerType.isEmpty()) problems.add("customer type is required");
         return problems;
     }
 
@@ -63,6 +69,7 @@ public record LoanEntry(String loanNumber, String loanSuffix, String anchorDate,
         Map<String, String> attributes = new LinkedHashMap<>();
         attributes.put("context", context);
         attributes.put("scenario", scenario);
+        attributes.put(CUSTOMER_TYPE, customerType);
         if (!loanStatus.isEmpty()) attributes.put(PaidOffLoanRule.STATUS_ATTRIBUTE, loanStatus);
         return new Candidate(new LoanReference(loanNumber, loanSuffix), LocalDate.parse(anchorDate), origin, attributes);
     }

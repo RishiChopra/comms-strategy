@@ -20,10 +20,10 @@ class PlannerTest {
 
     private static final LocalDate UNPAID_RECEIVED = LocalDate.of(2026, 12, 1);
 
-    private static final Communication REP_1 = new Communication("REP-1", Channel.LETTER, 3, "T_REP_1");
-    private static final Communication REP_2 = new Communication("REP-2", Channel.LETTER, 10, "T_REP_2");
-    private static final Communication TD_1 = new Communication("TD-1", Channel.LETTER, 5, "T_TD_1");
-    private static final Communication TD_2 = new Communication("TD-2", Channel.LETTER, 14, "T_TD_2");
+    private static final Communication REP_1 = new Communication("REP-1", Channel.POSTAL, 3, "T_REP_1");
+    private static final Communication REP_2 = new Communication("REP-2", Channel.POSTAL, 10, "T_REP_2");
+    private static final Communication TD_1 = new Communication("TD-1", Channel.POSTAL, 5, "T_TD_1");
+    private static final Communication TD_2 = new Communication("TD-2", Channel.POSTAL, 14, "T_TD_2");
 
     private static final Strategy REPRESENTATION = new Strategy("representation",
             new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")), new Sequence(List.of(REP_1, REP_2)));

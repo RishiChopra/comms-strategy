@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class StrategyBookTest {
 
     private static Sequence letters(String code) {
-        return new Sequence(List.of(new Communication(code, Channel.LETTER, 5, "t")));
+        return new Sequence(List.of(new Communication(code, Channel.POSTAL, 5, "t")));
     }
 
     private static Criteria criteria(String context, String scenario) {
