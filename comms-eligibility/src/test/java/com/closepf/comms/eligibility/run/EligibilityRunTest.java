@@ -42,7 +42,10 @@ class EligibilityRunTest {
     private final Planner planner = new Planner(new StrategyBook(List.of(
             new Strategy("representation",
                     new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
-                    new Sequence(List.of(REP_1, REP_2))))));
+                    new Sequence(List.of(REP_1, REP_2))),
+            new Strategy("technical-default",
+                    new Criteria(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")),
+                    new Sequence(List.of(new Communication("TD-1", Channel.LETTER, 5, "T3")))))));
 
     private final InMemoryEntryStore store = new InMemoryEntryStore();
 
@@ -55,6 +58,8 @@ class EligibilityRunTest {
     }
 
     private static final String ALREADY_PLANNED = "already planned for anchor date 2026-12-01";
+    private static final String CONFLICT = "loan 1001/01 is already planned for anchor date 2026-12-01 under strategy 'representation'"
+            + " but now meets strategy 'technical-default'; a loan must meet one strategy";
 
     /** The two entries a representation candidate is planned with. */
     private static List<PlannedEntry> representationEntries(String loanNumber) {
@@ -213,13 +218,65 @@ class EligibilityRunTest {
     }
 
     @Test
-    void aRuleRefusalIsReportedBeforeAlreadyPlanned() {
+    void aLoanAlreadyPlannedIsSkippedBeforeAnyRuleIsAsked() {
         var candidate = candidate("1001", "REPRESENTATION");
         run(candidate);
+        var asked = new AtomicBoolean(false);
+        EligibilityRule rule = c -> {
+            asked.set(true);
+            return Optional.of("claim received");
+        };
 
-        var report = run(List.of(skipLoan("1001", "claim received")), candidate);
+        var report = run(List.of(rule), candidate);
 
-        assertEquals(report(new SkippedCandidate(candidate, "claim received")), report);
+        assertEquals(report(new SkippedCandidate(candidate, ALREADY_PLANNED)), report);
+        assertFalse(asked.get());
+    }
+
+    @Test
+    void aLoanThatMeetsAnotherStrategyForTheSameAnchorDateFailsAndIsNotPlannedAgain() {
+        var representation = candidate("1001", "REPRESENTATION");
+        var technicalDefault = candidate("1001", "TECHNICAL_DEFAULT");
+
+        var report = run(representation, technicalDefault);
+
+        assertEquals(report(new PlannedCandidate(representation, representationEntries("1001")),
+                new FailedCandidate(technicalDefault, new IllegalStateException(CONFLICT))), report);
+        assertEquals(1, store.saved().size());
+    }
+
+    @Test
+    void aLoanLosingTheRaceToASecondRunUnderTheSameStrategyIsSkipped() {
+        var candidate = candidate("1001", "REPRESENTATION");
+
+        var report = runWithStoreThatLosesTheRaceTo("representation", candidate);
+
+        assertEquals(report(new SkippedCandidate(candidate, ALREADY_PLANNED)), report);
+    }
+
+    @Test
+    void aLoanLosingTheRaceToASecondRunUnderAnotherStrategyFails() {
+        var candidate = candidate("1001", "TECHNICAL_DEFAULT");
+
+        var report = runWithStoreThatLosesTheRaceTo("representation", candidate);
+
+        assertEquals(report(new FailedCandidate(candidate, new IllegalStateException(CONFLICT))), report);
+    }
+
+    /** A store whose look finds nothing but whose save finds that another run got there first, as in a real race. */
+    private EligibilityReport runWithStoreThatLosesTheRaceTo(String otherRunsStrategy, Candidate candidate) {
+        EntryStore racing = new EntryStore() {
+            @Override
+            public Optional<String> plannedStrategy(Candidate c) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<String> saveUnlessPlanned(Candidate c, List<PlannedEntry> entries) {
+                return Optional.of(otherRunsStrategy);
+            }
+        };
+        return new EligibilityRun(() -> Stream.of(candidate), planner, List.of(), racing).run();
     }
 
     @Test
@@ -234,7 +291,7 @@ class EligibilityRunTest {
 
         var report = run(List.of(broken), candidate("1001", "REPRESENTATION"), failing, candidate("1003", "REPRESENTATION"));
 
-        assertEquals(report(planned("1001"), new FailedCandidate(failing, "java.lang.IllegalStateException: boom"),
+        assertEquals(report(planned("1001"), new FailedCandidate(failing, new IllegalStateException("boom")),
                 planned("1003")), report);
         assertEquals(2, store.saved().size());
     }
@@ -244,18 +301,18 @@ class EligibilityRunTest {
         var failing = candidate("1001", "REPRESENTATION");
         EntryStore brokenStore = new EntryStore() {
             @Override
-            public boolean alreadyPlanned(Candidate candidate) {
-                return false;
+            public Optional<String> plannedStrategy(Candidate candidate) {
+                return Optional.empty();
             }
 
             @Override
-            public void save(Candidate candidate, List<PlannedEntry> entries) {
+            public Optional<String> saveUnlessPlanned(Candidate candidate, List<PlannedEntry> entries) {
                 throw new IllegalStateException("database down");
             }
         };
 
         var report = new EligibilityRun(() -> Stream.of(failing), planner, List.of(), brokenStore).run();
 
-        assertEquals(report(new FailedCandidate(failing, "java.lang.IllegalStateException: database down")), report);
+        assertEquals(report(new FailedCandidate(failing, new IllegalStateException("database down"))), report);
     }
 }

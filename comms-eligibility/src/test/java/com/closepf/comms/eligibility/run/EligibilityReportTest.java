@@ -32,7 +32,7 @@ class EligibilityReportTest {
     private final PlannedCandidate first = new PlannedCandidate(candidate("1001"), List.of(entry("1001", "REP-1"), entry("1001", "REP-2")));
     private final SkippedCandidate skipped = new SkippedCandidate(candidate("1002"), "claim received");
     private final NoStrategyCandidate noStrategy = new NoStrategyCandidate(candidate("1003"));
-    private final FailedCandidate failed = new FailedCandidate(candidate("1004"), "boom");
+    private final FailedCandidate failed = new FailedCandidate(candidate("1004"), new IllegalStateException("boom"));
     private final PlannedCandidate second = new PlannedCandidate(candidate("1005"), List.of(entry("1005", "REP-1")));
 
     private final EligibilityReport report = new EligibilityReport(List.of(first, skipped, noStrategy, failed, second));
