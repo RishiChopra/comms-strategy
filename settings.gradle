@@ -1,3 +1,9 @@
+pluginManagement {
+    plugins {
+        id 'org.springframework.boot' version "${springBootVersion}"
+    }
+}
+
 rootProject.name = 'comms-strategy'
 include 'comms-core', 'comms-eligibility', 'comms-spring'
 include 'comms-frontend'
