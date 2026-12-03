@@ -10,18 +10,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SequenceTest {
 
-    private static final Communication MISSED_PAYMENT_LETTER = new Communication("MP_NON_DIGI_REP_01", Channel.POSTAL, 1, "CBP-AR-MP");
+    private static final Communication MISSED_PAYMENT_LETTER = new Communication("MP_NON_DIGI_REP_01", Channel.POSTAL, 0, "CBP-AR-MP");
     private static final Communication REMINDER_LETTER = new Communication("MP_NON_DIGI_REP_03", Channel.POSTAL, 6, "CBP-AR-REM1");
     private static final Communication NOTICE_OF_DEFAULT = new Communication("MP_NON_DIGI_REP_06", Channel.POSTAL, 11, "CBP-AR-NOD");
 
     @Test
-    void eachCommunicationIsDueItsNumberOfDaysAfterTheStartDate() {
+    void dayZeroIsTheStartDateItselfAndEachLaterDayFollowsFromIt() {
         var sequence = new Sequence(List.of(MISSED_PAYMENT_LETTER, REMINDER_LETTER, NOTICE_OF_DEFAULT));
 
         var scheduled = sequence.plan(LocalDate.of(2026, 12, 1));
 
         assertEquals(List.of(
-                new ScheduledCommunication(MISSED_PAYMENT_LETTER, LocalDate.of(2026, 12, 2)),
+                new ScheduledCommunication(MISSED_PAYMENT_LETTER, LocalDate.of(2026, 12, 1)),
                 new ScheduledCommunication(REMINDER_LETTER, LocalDate.of(2026, 12, 7)),
                 new ScheduledCommunication(NOTICE_OF_DEFAULT, LocalDate.of(2026, 12, 12))), scheduled);
     }
@@ -46,13 +46,13 @@ class SequenceTest {
 
     @Test
     void severalCommunicationsMayFallOnTheSameDayInTheOrderListed() {
-        var email = new Communication("MP_DIGI_REP_01", Channel.EMAIL, 1, "CBP-AR-E-MP");
-        var sms = new Communication("MP_DIGI_REP_02", Channel.SMS, 1, null);
+        var email = new Communication("MP_DIGI_REP_01", Channel.EMAIL, 0, "CBP-AR-E-MP");
+        var sms = new Communication("MP_DIGI_REP_02", Channel.SMS, 0, null);
         var sequence = new Sequence(List.of(email, sms));
 
         assertEquals(List.of(
-                new ScheduledCommunication(email, LocalDate.of(2026, 12, 2)),
-                new ScheduledCommunication(sms, LocalDate.of(2026, 12, 2))), sequence.plan(LocalDate.of(2026, 12, 1)));
+                new ScheduledCommunication(email, LocalDate.of(2026, 12, 1)),
+                new ScheduledCommunication(sms, LocalDate.of(2026, 12, 1))), sequence.plan(LocalDate.of(2026, 12, 1)));
     }
 
     @Test
@@ -76,7 +76,7 @@ class SequenceTest {
 
     @Test
     void anSmsOrAnOutboundDialNeedsNoTemplateAndHasAnEmptyOne() {
-        assertEquals("", new Communication("MP_DIGI_REP_02", Channel.SMS, 1, null).template());
+        assertEquals("", new Communication("MP_DIGI_REP_02", Channel.SMS, 0, null).template());
         assertEquals("", new Communication("MP_DIGI_REP_05", Channel.OUTBOUND_DIAL, 8, " ").template());
     }
 

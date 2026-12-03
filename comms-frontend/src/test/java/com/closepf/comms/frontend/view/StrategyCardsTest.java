@@ -43,11 +43,11 @@ class StrategyCardsTest {
     @Test
     void aStepSitsAtItsDayAsAPercentageOfTheLastDayRoundedToTheNearestWholeNumber() {
         var book = new StrategyBook(List.of(
-                strategy("s", "REPRESENTATION", letter("A", 1, "T"), letter("B", 2, "T"), letter("C", 3, "T"))));
+                strategy("s", "REPRESENTATION", letter("A", 0, "T"), letter("B", 1, "T"), letter("C", 3, "T"))));
 
         assertEquals(List.of(
-                new TimelineStep("A", Channel.POSTAL, 1, "T", 33),
-                new TimelineStep("B", Channel.POSTAL, 2, "T", 67),
+                new TimelineStep("A", Channel.POSTAL, 0, "T", 0),
+                new TimelineStep("B", Channel.POSTAL, 1, "T", 33),
                 new TimelineStep("C", Channel.POSTAL, 3, "T", 100)),
                 StrategyCards.from(book).getFirst().steps());
     }

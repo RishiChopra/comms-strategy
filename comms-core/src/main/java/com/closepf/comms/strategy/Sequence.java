@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * The ordered communications of one sequence, such as the 12 steps of MP_DIGI_REP, an email, an SMS and letters over days 1 to 24.
+ * The ordered communications of one sequence, such as the 12 steps of MP_DIGI_REP, an email, an SMS and letters over days 0 to 24.
  * Its one job is to turn an anchor date (the unpaid date, the loan cancelled date) into dated communications.
  */
 public record Sequence(List<Communication> communications) {
@@ -19,10 +19,10 @@ public record Sequence(List<Communication> communications) {
         requireDaysNeverGoBack(communications);
     }
 
-    /** Each communication falls {@code day} calendar days after the anchor. */
+    /** Each communication falls on the date its day gives from the anchor, see {@link Communication#dueOn}. */
     public List<ScheduledCommunication> plan(LocalDate anchor) {
         return communications.stream()
-                .map(c -> new ScheduledCommunication(c, anchor.plusDays(c.day())))
+                .map(c -> new ScheduledCommunication(c, c.dueOn(anchor)))
                 .toList();
     }
 

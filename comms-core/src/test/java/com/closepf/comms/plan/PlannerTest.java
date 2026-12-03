@@ -3,7 +3,6 @@ package com.closepf.comms.plan;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.closepf.comms.strategy.Channel;
 import com.closepf.comms.strategy.NoApplicableStrategyException;
 import com.closepf.comms.strategy.Pathways;
 import com.closepf.comms.strategy.ScheduledCommunication;
@@ -40,8 +39,8 @@ class PlannerTest {
         var s = Pathways.NON_DIGITAL_REPRESENTATION;
 
         assertEquals(List.of(
-                entry(loan, s, "MP_NON_DIGI_REP_01", LocalDate.of(2026, 12, 2)),
-                entry(loan, s, "MP_NON_DIGI_REP_02", LocalDate.of(2026, 12, 2)),
+                entry(loan, s, "MP_NON_DIGI_REP_01", LocalDate.of(2026, 12, 1)),
+                entry(loan, s, "MP_NON_DIGI_REP_02", LocalDate.of(2026, 12, 1)),
                 entry(loan, s, "MP_NON_DIGI_REP_03", LocalDate.of(2026, 12, 7)),
                 entry(loan, s, "MP_NON_DIGI_REP_04", LocalDate.of(2026, 12, 7)),
                 entry(loan, s, "MP_NON_DIGI_REP_05", LocalDate.of(2026, 12, 9)),
@@ -59,8 +58,8 @@ class PlannerTest {
         var s = Pathways.DIGITAL_TECHNICAL_DEFAULT;
 
         assertEquals(List.of(
-                entry(loan, s, "MP_DIGI_TECD_01", LocalDate.of(2026, 12, 3)),
-                entry(loan, s, "MP_DIGI_TECD_02", LocalDate.of(2026, 12, 3)),
+                entry(loan, s, "MP_DIGI_TECD_01", LocalDate.of(2026, 12, 2)),
+                entry(loan, s, "MP_DIGI_TECD_02", LocalDate.of(2026, 12, 2)),
                 entry(loan, s, "MP_DIGI_TECD_03", LocalDate.of(2026, 12, 7)),
                 entry(loan, s, "MP_DIGI_TECD_04", LocalDate.of(2026, 12, 7)),
                 entry(loan, s, "MP_DIGI_TECD_05", LocalDate.of(2026, 12, 9)),
@@ -79,9 +78,9 @@ class PlannerTest {
         var late = candidate("5000012233", "03", LocalDate.of(2026, 12, 9), "REPRESENTATION", "DIGITAL");
 
         var firstEmail = Pathways.DIGITAL_REPRESENTATION.sequence().communications().get(0);
-        assertEquals(new PlannedEntry(early.loan(), "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 3))),
+        assertEquals(new PlannedEntry(early.loan(), "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 2))),
                 plan(early).get(0));
-        assertEquals(new PlannedEntry(late.loan(), "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 10))),
+        assertEquals(new PlannedEntry(late.loan(), "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 9))),
                 plan(late).get(0));
     }
 
