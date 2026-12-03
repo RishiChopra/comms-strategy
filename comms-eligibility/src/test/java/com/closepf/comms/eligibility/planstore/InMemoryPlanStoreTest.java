@@ -3,7 +3,6 @@ package com.closepf.comms.eligibility.planstore;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.closepf.comms.eligibility.planstore.PlanStore.SaveResult;
 import com.closepf.comms.plan.LoanReference;
 import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.strategy.Pathways;

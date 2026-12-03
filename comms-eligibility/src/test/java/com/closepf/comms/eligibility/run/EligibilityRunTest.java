@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.eligibility.planstore.InMemoryPlanStore;
 import com.closepf.comms.eligibility.planstore.PlanStore;
-import com.closepf.comms.eligibility.planstore.PlanStore.SaveResult;
+import com.closepf.comms.eligibility.planstore.SaveResult;
 import com.closepf.comms.eligibility.outcome.CandidateOutcome;
 import com.closepf.comms.eligibility.outcome.FailedCandidate;
 import com.closepf.comms.eligibility.outcome.NoStrategyCandidate;
