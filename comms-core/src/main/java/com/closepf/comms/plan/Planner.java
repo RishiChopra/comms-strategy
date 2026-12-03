@@ -20,7 +20,7 @@ public record Planner(StrategyBook book) {
 
     public List<PlannedEntry> plan(Candidate candidate, Strategy strategy) {
         return strategy.sequence().plan(candidate.anchorDate()).stream()
-                .map(scheduled -> new PlannedEntry(candidate.loan(), strategy.name(), scheduled))
+                .map(scheduled -> new PlannedEntry(candidate.loan(), candidate.anchorDate(), candidate.origin(), strategy.name(), scheduled))
                 .toList();
     }
 }

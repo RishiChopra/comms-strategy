@@ -26,7 +26,7 @@ class PlannerTest {
     private static PlannedEntry entry(Candidate candidate, Strategy strategy, String code, LocalDate dueDate) {
         var communication = strategy.sequence().communications().stream()
                 .filter(c -> c.code().equals(code)).findFirst().orElseThrow();
-        return new PlannedEntry(candidate.loan(), strategy.name(), new ScheduledCommunication(communication, dueDate));
+        return new PlannedEntry(candidate.loan(), candidate.anchorDate(), candidate.origin(), strategy.name(), new ScheduledCommunication(communication, dueDate));
     }
 
     private List<PlannedEntry> plan(Candidate candidate) {
@@ -78,9 +78,9 @@ class PlannerTest {
         var late = candidate("5000012233", "03", LocalDate.of(2026, 12, 9), "REPRESENTATION", "DIGITAL");
 
         var firstEmail = Pathways.DIGITAL_REPRESENTATION.sequence().communications().get(0);
-        assertEquals(new PlannedEntry(early.loan(), "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 2))),
+        assertEquals(new PlannedEntry(early.loan(), early.anchorDate(), "AUTOMATED_UNPAIDS", "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 2))),
                 plan(early).get(0));
-        assertEquals(new PlannedEntry(late.loan(), "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 9))),
+        assertEquals(new PlannedEntry(late.loan(), late.anchorDate(), "AUTOMATED_UNPAIDS", "MP_DIGI_REP", new ScheduledCommunication(firstEmail, LocalDate.of(2026, 12, 9))),
                 plan(late).get(0));
     }
 
@@ -141,14 +141,17 @@ class PlannerTest {
     }
 
     @Test
-    void aPlannedEntryNeedsALoanAStrategyNameAndAScheduledCommunication() {
+    void aPlannedEntryNeedsALoanAnAnchorDateAnOriginAStrategyNameAndAScheduledCommunication() {
         var loan = new LoanReference("5000012232", "01");
+        var anchor = LocalDate.of(2026, 12, 1);
         var scheduled = new ScheduledCommunication(
                 Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().getFirst(), LocalDate.of(2026, 12, 1));
 
-        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(null, "MP_NON_DIGI_REP", scheduled));
-        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, " ", scheduled));
-        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, "MP_NON_DIGI_REP", null));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(null, anchor, "AUTOMATED_UNPAIDS", "MP_NON_DIGI_REP", scheduled));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, null, "AUTOMATED_UNPAIDS", "MP_NON_DIGI_REP", scheduled));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, anchor, " ", "MP_NON_DIGI_REP", scheduled));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, anchor, "AUTOMATED_UNPAIDS", " ", scheduled));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, anchor, "AUTOMATED_UNPAIDS", "MP_NON_DIGI_REP", null));
     }
 
     @Test
