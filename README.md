@@ -1,6 +1,6 @@
 # comms-strategy
 
-Built one small, tested piece at a time. The earlier big version is in `comms-strategy-backup` (read-only reference).
+Built one small, tested piece at a time. 
 
 Run the tests: `gradle test` (JAVA_HOME = Zulu 25; needs Gradle 9.1 or newer).
 
