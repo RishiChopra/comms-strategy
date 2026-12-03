@@ -1,1 +1,13 @@
-// The domain. Deliberately has NO dependencies: no Spring, no JDBC, nothing. Keep it that way.
+// Enforces the rule above: the core's own (non-test) classpath must stay empty, so a Spring or JDBC
+// dependency added here fails `gradle check` instead of slipping in unnoticed.
+tasks.register('verifyNoDependencies') {
+    def runtimeFiles = configurations.runtimeClasspath
+    doLast {
+        def found = runtimeFiles.files*.name
+        if (!found.isEmpty()) {
+            throw new GradleException("comms-core must have no dependencies, but found: " + found)
+        }
+    }
+}
+
+tasks.named('check') { dependsOn 'verifyNoDependencies' }
