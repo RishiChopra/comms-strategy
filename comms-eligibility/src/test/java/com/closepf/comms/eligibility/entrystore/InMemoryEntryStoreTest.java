@@ -35,7 +35,7 @@ class InMemoryEntryStoreTest {
     /** Every communication of the strategy for this loan, due its day after the anchor date. */
     private static List<PlannedEntry> entries(Strategy strategy, LocalDate anchor) {
         return strategy.sequence().communications().stream()
-                .map(c -> new PlannedEntry(LOAN, strategy.name(), new ScheduledCommunication(c, anchor.plusDays(c.day()))))
+                .map(c -> new PlannedEntry(LOAN, strategy.name(), new ScheduledCommunication(c, c.dueOn(anchor))))
                 .toList();
     }
 

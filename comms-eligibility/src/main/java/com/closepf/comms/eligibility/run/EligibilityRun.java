@@ -13,7 +13,10 @@ import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.plan.Planner;
 import com.closepf.comms.strategy.NoApplicableStrategyException;
 import com.closepf.comms.strategy.Strategy;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -23,16 +26,40 @@ import java.util.stream.Stream;
  * entries are saved in one guarded step, so running again, even at the same moment, does not plan them twice. A
  * candidate that fails unexpectedly is reported and the run carries on with the next one.
  */
-public record EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules, EntryStore store) {
+public class EligibilityRun {
 
-    public EligibilityRun {
-        rules = List.copyOf(rules);
+    private final CandidateSource source;
+    private final Planner planner;
+    private final List<EligibilityRule> rules;
+    private final EntryStore store;
+
+    public EligibilityRun(CandidateSource source, Planner planner, List<EligibilityRule> rules, EntryStore store) {
+        if (source == null || planner == null || rules == null || store == null) {
+            throw new IllegalArgumentException("An eligibility run needs a candidate source, a planner, rules (possibly none) and an entry store");
+        }
+        if (rules.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("An eligibility rule is missing from the list of rules");
+        }
+        this.source = source;
+        this.planner = planner;
+        this.rules = List.copyOf(rules);
+        this.store = store;
     }
 
+    /**
+     * Handles every candidate the source supplies, reading them one at a time and closing the stream at the end. If the
+     * source itself fails (for example the database goes away), the failure is thrown to the caller; whatever was already
+     * planned stays saved and a rerun carries on from there.
+     */
     public EligibilityReport run() {
+        var outcomes = new ArrayList<CandidateOutcome>();
         try (Stream<Candidate> candidates = source.candidates()) {
-            return new EligibilityReport(candidates.map(this::outcomeOf).toList());
+            Iterator<Candidate> iterator = candidates.iterator();
+            while (iterator.hasNext()) {
+                outcomes.add(outcomeOf(iterator.next()));
+            }
         }
+        return new EligibilityReport(outcomes);
     }
 
     /**
@@ -64,7 +91,7 @@ public record EligibilityRun(CandidateSource source, Planner planner, List<Eligi
 
     /**
      * Planned again under the same strategy is simply skipped. Planned under another strategy means one loan meets two
-     * strategies for the same anchor date, which must not happen, so it is a failure that raises the alert.
+     * strategies for the same anchor date, which must not happen, so it is a failure.
      */
     private static CandidateOutcome alreadyPlanned(Candidate candidate, Strategy strategy, String plannedUnder) {
         if (plannedUnder.equals(strategy.name())) {

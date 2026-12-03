@@ -1,7 +1,9 @@
 package com.closepf.comms.eligibility.run;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.eligibility.entrystore.EntryStore;
@@ -21,6 +23,8 @@ import com.closepf.comms.strategy.Pathways;
 import com.closepf.comms.strategy.ScheduledCommunication;
 import com.closepf.comms.strategy.Strategy;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -58,7 +62,7 @@ class EligibilityRunTest {
     /** Every communication of the strategy, due its day after the start date, as the planner is to produce them. */
     private static List<PlannedEntry> entriesOf(Strategy strategy, String loanNumber, LocalDate startDate) {
         return strategy.sequence().communications().stream()
-                .map(c -> new PlannedEntry(loan(loanNumber), strategy.name(), new ScheduledCommunication(c, startDate.plusDays(c.day()))))
+                .map(c -> new PlannedEntry(loan(loanNumber), strategy.name(), new ScheduledCommunication(c, c.dueOn(startDate))))
                 .toList();
     }
 
@@ -305,5 +309,88 @@ class EligibilityRunTest {
         var report = new EligibilityRun(() -> Stream.of(failing), planner, List.of(), brokenStore).run();
 
         assertEquals(report(new FailedCandidate(failing, new IllegalStateException("database down"))), report);
+    }
+
+    @Test
+    void everyPathwayIsPlannedWithItsOwnSequence() {
+        var digitalRepresentation = new Candidate(loan("5000012234"), START, "AUTOMATED_UNPAIDS", Pathways.attributes("REPRESENTATION", "DIGITAL"));
+        var digitalTechnicalDefault = new Candidate(loan("5000012235"), START, "AUTOMATED_UNPAIDS", Pathways.attributes("TECHNICAL_DEFAULT", "DIGITAL"));
+        var nonDigitalRepresentation = candidate("5000012232", "REPRESENTATION");
+        var nonDigitalTechnicalDefault = candidate("5000012233", "TECHNICAL_DEFAULT");
+
+        var report = run(digitalRepresentation, digitalTechnicalDefault, nonDigitalRepresentation, nonDigitalTechnicalDefault);
+
+        assertEquals(report(
+                new PlannedCandidate(digitalRepresentation, entriesOf(Pathways.DIGITAL_REPRESENTATION, "5000012234", START)),
+                new PlannedCandidate(digitalTechnicalDefault, entriesOf(Pathways.DIGITAL_TECHNICAL_DEFAULT, "5000012235", START)),
+                new PlannedCandidate(nonDigitalRepresentation, entriesOf(REPRESENTATION, "5000012232", START)),
+                new PlannedCandidate(nonDigitalTechnicalDefault, entriesOf(TECHNICAL_DEFAULT, "5000012233", START))), report);
+        assertEquals(12 + 12 + 11 + 10, report.plannedEntries().size());
+    }
+
+    @Test
+    void rulesAreAskedInTheOrderGivenAndEachSeesTheCandidate() {
+        var asked = new ArrayList<String>();
+        EligibilityRule first = c -> {
+            asked.add("loan is paid off:" + c.loan().loanNumber());
+            return Optional.empty();
+        };
+        EligibilityRule second = c -> {
+            asked.add("payment arrangement in place:" + c.loan().loanNumber());
+            return Optional.empty();
+        };
+
+        run(List.of(first, second), candidate("5000012232", "REPRESENTATION"), candidate("5000012233", "REPRESENTATION"));
+
+        assertEquals(List.of("loan is paid off:5000012232", "payment arrangement in place:5000012232",
+                "loan is paid off:5000012233", "payment arrangement in place:5000012233"), asked);
+    }
+
+    @Test
+    void aSourceThatFailsPartWayThrowsToTheCallerAndKeepsWhatWasAlreadyPlanned() {
+        var failure = new IllegalStateException("database down");
+        CandidateSource source = () -> Stream.concat(
+                Stream.of(candidate("5000012232", "REPRESENTATION"), candidate("5000012233", "REPRESENTATION")),
+                Stream.generate(() -> {
+                    throw failure;
+                }));
+
+        var thrown = assertThrows(IllegalStateException.class, () -> new EligibilityRun(source, planner, List.of(), store).run());
+
+        assertSame(failure, thrown);
+        assertEquals(2, store.saved().size());
+    }
+
+    @Test
+    void aSourceThatFailsBeforeSupplyingAnythingThrowsToTheCaller() {
+        var failure = new IllegalStateException("database down");
+        CandidateSource source = () -> {
+            throw failure;
+        };
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> new EligibilityRun(source, planner, List.of(), store).run()));
+    }
+
+    @Test
+    void theCandidateStreamIsClosedEvenWhenTheSourceFails() {
+        var closed = new AtomicBoolean(false);
+        CandidateSource source = () -> Stream.<Candidate>generate(() -> {
+            throw new IllegalStateException("database down");
+        }).onClose(() -> closed.set(true));
+
+        assertThrows(IllegalStateException.class, () -> new EligibilityRun(source, planner, List.of(), store).run());
+
+        assertTrue(closed.get());
+    }
+
+    @Test
+    void aRunNeedsASourceAPlannerRulesAndAStore() {
+        CandidateSource source = Stream::empty;
+
+        assertThrows(IllegalArgumentException.class, () -> new EligibilityRun(null, planner, List.of(), store));
+        assertThrows(IllegalArgumentException.class, () -> new EligibilityRun(source, null, List.of(), store));
+        assertThrows(IllegalArgumentException.class, () -> new EligibilityRun(source, planner, null, store));
+        assertThrows(IllegalArgumentException.class, () -> new EligibilityRun(source, planner, List.of(), null));
+        assertThrows(IllegalArgumentException.class, () -> new EligibilityRun(source, planner, Arrays.asList((EligibilityRule) null), store));
     }
 }

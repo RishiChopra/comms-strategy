@@ -28,7 +28,7 @@ class EligibilityReportTest {
     private static PlannedEntry entry(String loanNumber, int position) {
         var communication = Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().get(position);
         return new PlannedEntry(new LoanReference(loanNumber, "01"), Pathways.NON_DIGITAL_REPRESENTATION.name(),
-                new ScheduledCommunication(communication, START.plusDays(communication.day())));
+                new ScheduledCommunication(communication, communication.dueOn(START)));
     }
 
     private final PlannedCandidate first = new PlannedCandidate(candidate("5000012232"), List.of(entry("5000012232", 0), entry("5000012232", 1)));

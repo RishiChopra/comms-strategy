@@ -24,12 +24,10 @@ public record EligibilityReport(List<CandidateOutcome> outcomes) {
         return only(SkippedCandidate.class);
     }
 
-    /** These raise the alert. */
     public List<NoStrategyCandidate> withoutStrategy() {
         return only(NoStrategyCandidate.class);
     }
 
-    /** These raise the alert. */
     public List<FailedCandidate> failed() {
         return only(FailedCandidate.class);
     }
