@@ -7,6 +7,12 @@ import java.util.List;
 /** Finds the strategy for a candidate, then plans every communication in its sequence, dated from the anchor date. */
 public record Planner(StrategyBook book) {
 
+    public Planner {
+        if (book == null) {
+            throw new IllegalArgumentException("A planner needs a strategy book");
+        }
+    }
+
     /** @throws com.closepf.comms.strategy.NoApplicableStrategyException when no strategy fits the candidate */
     public Strategy findStrategy(Candidate candidate) {
         return book.select(candidate.attributes());

@@ -9,7 +9,7 @@ import java.util.Map;
  *   <li>{@code anchorDate}: the date the sequence counts from (arrears: unpd_received_date, shortfall: loan_cancelled_date);</li>
  *   <li>{@code origin}: how the loan got here (arrears: unpaids job or manual unpaid; shortfall: reverse unpaids
  *       automated cancellation or manual cancellation);</li>
- *   <li>{@code attributes}: what strategy selection looks at, such as {@code context=PL, scenario=REPRESENTATION}.</li>
+ *   <li>{@code attributes}: what strategy selection looks at, such as {@code context=PL, scenario=REPRESENTATION, customer-type=DIGITAL}.</li>
  * </ul>
  */
 public record Candidate(LoanReference loan, LocalDate anchorDate, String origin, Map<String, String> attributes) {
@@ -21,6 +21,11 @@ public record Candidate(LoanReference loan, LocalDate anchorDate, String origin,
         if (origin == null || origin.isBlank()) {
             throw new IllegalArgumentException("Candidate " + loan + " needs an origin");
         }
+        attributes.forEach((key, val) -> {
+            if (key == null || key.isBlank() || val == null || val.isBlank()) {
+                throw new IllegalArgumentException("Candidate " + loan + " has an attribute without a key or a value: " + key + "=" + val);
+            }
+        });
         attributes = Map.copyOf(attributes);
     }
 }

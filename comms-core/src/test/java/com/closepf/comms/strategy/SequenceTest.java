@@ -88,4 +88,21 @@ class SequenceTest {
                 Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().size(),
                 Pathways.NON_DIGITAL_TECHNICAL_DEFAULT.sequence().communications().size()));
     }
+
+    @Test
+    void aScheduledCommunicationNeedsACommunicationAndADueDate() {
+        var communication = Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().getFirst();
+
+        assertThrows(IllegalArgumentException.class, () -> new ScheduledCommunication(null, java.time.LocalDate.of(2026, 12, 1)));
+        assertThrows(IllegalArgumentException.class, () -> new ScheduledCommunication(communication, null));
+    }
+
+    @Test
+    void aStrategyNeedsANameCriteriaAndASequence() {
+        var strategy = Pathways.NON_DIGITAL_REPRESENTATION;
+
+        assertThrows(IllegalArgumentException.class, () -> new Strategy(" ", strategy.criteria(), strategy.sequence()));
+        assertThrows(IllegalArgumentException.class, () -> new Strategy(strategy.name(), null, strategy.sequence()));
+        assertThrows(IllegalArgumentException.class, () -> new Strategy(strategy.name(), strategy.criteria(), null));
+    }
 }

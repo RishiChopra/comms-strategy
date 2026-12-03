@@ -128,4 +128,32 @@ class PlannerTest {
         assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, start, " ", attributes));
         assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, start, "AUTOMATED_UNPAIDS", null));
     }
+
+    @Test
+    void aCandidateRefusesAnAttributeWithoutAKeyOrAValue() {
+        var loan = new LoanReference("5000012237", "01");
+        var start = LocalDate.of(2026, 12, 5);
+        var withNullValue = new java.util.HashMap<String, String>();
+        withNullValue.put("context", null);
+
+        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, start, "AUTOMATED_UNPAIDS", Map.of("context", " ")));
+        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, start, "AUTOMATED_UNPAIDS", Map.of(" ", "PL")));
+        assertThrows(IllegalArgumentException.class, () -> new Candidate(loan, start, "AUTOMATED_UNPAIDS", withNullValue));
+    }
+
+    @Test
+    void aPlannedEntryNeedsALoanAStrategyNameAndAScheduledCommunication() {
+        var loan = new LoanReference("5000012232", "01");
+        var scheduled = new ScheduledCommunication(
+                Pathways.NON_DIGITAL_REPRESENTATION.sequence().communications().getFirst(), LocalDate.of(2026, 12, 1));
+
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(null, "MP_NON_DIGI_REP", scheduled));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, " ", scheduled));
+        assertThrows(IllegalArgumentException.class, () -> new PlannedEntry(loan, "MP_NON_DIGI_REP", null));
+    }
+
+    @Test
+    void aPlannerNeedsAStrategyBook() {
+        assertThrows(IllegalArgumentException.class, () -> new Planner(null));
+    }
 }

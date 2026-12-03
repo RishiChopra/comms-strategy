@@ -3,7 +3,7 @@ package com.closepf.comms.strategy;
 import java.util.Map;
 
 /**
- * When a strategy applies, such as {@code context=PL, scenario=REPRESENTATION}.
+ * When a strategy applies, such as {@code context=PL, scenario=REPRESENTATION, customer-type=DIGITAL}.
  * A candidate meets the criteria only if it has every one of these keys with exactly these values. There are no
  * default criteria: a strategy that names nothing is refused.
  */

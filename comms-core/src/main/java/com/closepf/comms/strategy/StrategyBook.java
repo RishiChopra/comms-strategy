@@ -8,7 +8,7 @@ import java.util.Set;
  * All the strategies of one process, and the way to find the one that applies to a candidate.
  *
  * <p>Two rules, checked when the book is built, make the choice unambiguous without any ranking:
- * every strategy's criteria test the same attributes (for example always {@code context} and {@code scenario}), and no two
+ * every strategy's criteria test the same attributes (for example always {@code context}, {@code scenario} and {@code customer-type}), and no two
  * strategies have the same values. Then at most one strategy can fit any candidate.
  */
 public record StrategyBook(List<Strategy> strategies) {

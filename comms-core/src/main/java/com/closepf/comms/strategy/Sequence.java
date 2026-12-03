@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * The ordered communications of one sequence, such as letters on day 30, 60 and 90.
+ * The ordered communications of one sequence, such as the 12 steps of MP_DIGI_REP, an email, an SMS and letters over days 1 to 24.
  * Its one job is to turn an anchor date (the unpaid date, the loan cancelled date) into dated communications.
  */
 public record Sequence(List<Communication> communications) {
