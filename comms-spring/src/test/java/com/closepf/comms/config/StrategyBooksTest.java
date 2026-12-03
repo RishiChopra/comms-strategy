@@ -2,7 +2,6 @@ package com.closepf.comms.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.strategy.Channel;
 import com.closepf.comms.strategy.Pathways;
@@ -58,16 +57,15 @@ class StrategyBooksTest {
                 () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", CRITERIA, withoutTemplate))));
 
         assertEquals(Channel.SMS, book.strategies().getFirst().sequence().communications().getFirst().channel());
-        assertTrue(e.getMessage().contains("MP_DIGI_REP_01 needs a template"));
+        assertEquals("Strategy 'MP_DIGI_REP': Communication MP_DIGI_REP_01 needs a template", e.getMessage());
     }
 
     @Test
-    void aMissingDayIsReportedRatherThanReadAsDayZero() {
+    void aMissingDayIsReportedRatherThanReadAsADay() {
         var e = assertThrows(IllegalArgumentException.class,
                 () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", CRITERIA, email("MP_DIGI_REP_01", null, "CBP-AR-E-MP")))));
 
-        assertTrue(e.getMessage().contains("MP_DIGI_REP"));
-        assertTrue(e.getMessage().contains("MP_DIGI_REP_01 needs a day"));
+        assertEquals("Strategy 'MP_DIGI_REP': Communication MP_DIGI_REP_01 needs a day", e.getMessage());
     }
 
     @Test
@@ -75,7 +73,7 @@ class StrategyBooksTest {
         var e = assertThrows(IllegalArgumentException.class,
                 () -> StrategyBooks.from(List.of(new StrategyProperties("MP_DIGI_REP", CRITERIA, null))));
 
-        assertTrue(e.getMessage().startsWith("Strategy 'MP_DIGI_REP'"));
+        assertEquals("Strategy 'MP_DIGI_REP': A sequence needs at least one communication", e.getMessage());
     }
 
     @Test
@@ -83,7 +81,7 @@ class StrategyBooksTest {
         var e = assertThrows(IllegalArgumentException.class,
                 () -> StrategyBooks.from(List.of(strategy("MP_DIGI_REP", null, email("MP_DIGI_REP_01", 1, "CBP-AR-E-MP")))));
 
-        assertTrue(e.getMessage().startsWith("Strategy 'MP_DIGI_REP'"));
+        assertEquals("Strategy 'MP_DIGI_REP': Criteria need at least one condition", e.getMessage());
     }
 
     @Test
