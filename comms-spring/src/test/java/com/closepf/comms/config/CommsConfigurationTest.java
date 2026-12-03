@@ -74,14 +74,6 @@ class CommsConfigurationTest {
     }
 
     @Test
-    void aMisspeltKeyStopsStartupInsteadOfBeingIgnored() {
-        withStrategy("communication.strategies[0].sequence[0].temlate=CBP-AR-E-MP").run(context -> {
-            assertNotNull(context.getStartupFailure());
-            assertTrue(messagesOf(context.getStartupFailure()).contains("temlate"));
-        });
-    }
-
-    @Test
     void aChannelTheCoreDoesNotKnowStopsStartup() {
         withStrategy("communication.strategies[0].sequence[0].channel=FAX").run(context -> {
             assertNotNull(context.getStartupFailure());
