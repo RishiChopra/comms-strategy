@@ -17,35 +17,25 @@ import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.LoanReference;
 import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.plan.Planner;
-import com.closepf.comms.strategy.Channel;
-import com.closepf.comms.strategy.Communication;
-import com.closepf.comms.strategy.Criteria;
+import com.closepf.comms.strategy.Pathways;
 import com.closepf.comms.strategy.ScheduledCommunication;
-import com.closepf.comms.strategy.Sequence;
 import com.closepf.comms.strategy.Strategy;
-import com.closepf.comms.strategy.StrategyBook;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
+/** Runs the real missed-payment pathways over loans like those in the business input sheet (non-digital customers). */
 class EligibilityRunTest {
 
-    private static final LocalDate ANCHOR = LocalDate.of(2026, 12, 1);
+    private static final LocalDate START = LocalDate.of(2026, 12, 1);
 
-    private static final Communication REP_1 = new Communication("REP-1", Channel.POSTAL, 3, "T1");
-    private static final Communication REP_2 = new Communication("REP-2", Channel.POSTAL, 10, "T2");
+    private static final Strategy REPRESENTATION = Pathways.NON_DIGITAL_REPRESENTATION;
+    private static final Strategy TECHNICAL_DEFAULT = Pathways.NON_DIGITAL_TECHNICAL_DEFAULT;
 
-    private final Planner planner = new Planner(new StrategyBook(List.of(
-            new Strategy("representation",
-                    new Criteria(Map.of("context", "PL", "scenario", "REPRESENTATION")),
-                    new Sequence(List.of(REP_1, REP_2))),
-            new Strategy("technical-default",
-                    new Criteria(Map.of("context", "PL", "scenario", "TECHNICAL_DEFAULT")),
-                    new Sequence(List.of(new Communication("TD-1", Channel.POSTAL, 5, "T3")))))));
+    private final Planner planner = new Planner(Pathways.BOOK);
 
     private final InMemoryEntryStore store = new InMemoryEntryStore();
 
@@ -54,23 +44,27 @@ class EligibilityRunTest {
     }
 
     private static Candidate candidate(String loanNumber, String scenario) {
-        return new Candidate(loan(loanNumber), ANCHOR, "AUTOMATED_UNPAIDS", Map.of("context", "PL", "scenario", scenario));
+        return candidate(loanNumber, START, scenario);
+    }
+
+    private static Candidate candidate(String loanNumber, LocalDate startDate, String scenario) {
+        return new Candidate(loan(loanNumber), startDate, "AUTOMATED_UNPAIDS", Pathways.attributes(scenario, "NON_DIGITAL"));
     }
 
     private static final String ALREADY_PLANNED = "already planned for anchor date 2026-12-01";
-    private static final String CONFLICT = "loan 1001/01 is already planned for anchor date 2026-12-01 under strategy 'representation'"
-            + " but now meets strategy 'technical-default'; a loan must meet one strategy";
+    private static final String CONFLICT = "loan 5000012232/01 is already planned for anchor date 2026-12-01 under strategy 'MP_NON_DIGI_REP'"
+            + " but now meets strategy 'MP_NON_DIGI_TECD'; a loan must meet one strategy";
 
-    /** The two entries a representation candidate is planned with. */
-    private static List<PlannedEntry> representationEntries(String loanNumber) {
-        return List.of(
-                new PlannedEntry(loan(loanNumber), "representation", new ScheduledCommunication(REP_1, LocalDate.of(2026, 12, 4))),
-                new PlannedEntry(loan(loanNumber), "representation", new ScheduledCommunication(REP_2, LocalDate.of(2026, 12, 11))));
+    /** Every communication of the strategy, due its day after the start date, as the planner is to produce them. */
+    private static List<PlannedEntry> entriesOf(Strategy strategy, String loanNumber, LocalDate startDate) {
+        return strategy.sequence().communications().stream()
+                .map(c -> new PlannedEntry(loan(loanNumber), strategy.name(), new ScheduledCommunication(c, startDate.plusDays(c.day()))))
+                .toList();
     }
 
-    /** The outcome expected for a representation candidate that passes everything. */
+    /** The outcome expected for a non-digital representation candidate that passes everything. */
     private static PlannedCandidate planned(String loanNumber) {
-        return new PlannedCandidate(candidate(loanNumber, "REPRESENTATION"), representationEntries(loanNumber));
+        return new PlannedCandidate(candidate(loanNumber, "REPRESENTATION"), entriesOf(REPRESENTATION, loanNumber, START));
     }
 
     private static EligibilityReport report(CandidateOutcome... outcomes) {
@@ -91,18 +85,18 @@ class EligibilityRunTest {
 
     @Test
     void plansEveryCommunicationOfEveryCandidate() {
-        var report = run(candidate("1001", "REPRESENTATION"), candidate("1002", "REPRESENTATION"));
+        var report = run(candidate("5000012232", "REPRESENTATION"), candidate("5000012233", "REPRESENTATION"));
 
-        assertEquals(report(planned("1001"), planned("1002")), report);
+        assertEquals(report(planned("5000012232"), planned("5000012233")), report);
     }
 
     @Test
     void aCandidateWithNoStrategyIsReportedAndTheRunCarriesOn() {
-        var unknown = candidate("1002", "NO_DD_MANDATE");
+        var unknown = candidate("5000012233", "NO_DD_MANDATE");
 
-        var report = run(candidate("1001", "REPRESENTATION"), unknown, candidate("1003", "REPRESENTATION"));
+        var report = run(candidate("5000012232", "REPRESENTATION"), unknown, candidate("5000012234", "REPRESENTATION"));
 
-        assertEquals(report(planned("1001"), new NoStrategyCandidate(unknown), planned("1003")), report);
+        assertEquals(report(planned("5000012232"), new NoStrategyCandidate(unknown), planned("5000012234")), report);
     }
 
     @Test
@@ -113,7 +107,7 @@ class EligibilityRunTest {
     @Test
     void theCandidateStreamIsClosedWhenTheRunEnds() {
         var closed = new AtomicBoolean(false);
-        CandidateSource source = () -> Stream.of(candidate("1001", "REPRESENTATION")).onClose(() -> closed.set(true));
+        CandidateSource source = () -> Stream.of(candidate("5000012232", "REPRESENTATION")).onClose(() -> closed.set(true));
 
         new EligibilityRun(source, planner, List.of(), store).run();
 
@@ -122,11 +116,11 @@ class EligibilityRunTest {
 
     @Test
     void aCandidateThatARuleRefusesIsSkippedWithTheReasonAndNothingIsPlannedForIt() {
-        var refused = candidate("1002", "REPRESENTATION");
+        var refused = candidate("5000012233", "REPRESENTATION");
 
-        var report = run(List.of(skipLoan("1002", "claim received")), candidate("1001", "REPRESENTATION"), refused);
+        var report = run(List.of(skipLoan("5000012233", "payment arrangement in place")), candidate("5000012232", "REPRESENTATION"), refused);
 
-        assertEquals(report(planned("1001"), new SkippedCandidate(refused, "claim received")), report);
+        assertEquals(report(planned("5000012232"), new SkippedCandidate(refused, "payment arrangement in place")), report);
     }
 
     @Test
@@ -134,21 +128,21 @@ class EligibilityRunTest {
         var asked = new AtomicBoolean(false);
         EligibilityRule second = candidate -> {
             asked.set(true);
-            return Optional.of("second reason");
+            return Optional.of("payment arrangement in place");
         };
-        var refused = candidate("1001", "REPRESENTATION");
+        var refused = candidate("5000012232", "REPRESENTATION");
 
-        var report = run(List.of(skipLoan("1001", "first reason"), second), refused);
+        var report = run(List.of(skipLoan("5000012232", "loan is paid off"), second), refused);
 
-        assertEquals(report(new SkippedCandidate(refused, "first reason")), report);
+        assertEquals(report(new SkippedCandidate(refused, "loan is paid off")), report);
         assertFalse(asked.get());
     }
 
     @Test
     void aCandidateEveryRulePassesIsPlanned() {
-        var report = run(List.of(skipLoan("9999", "never matches")), candidate("1001", "REPRESENTATION"));
+        var report = run(List.of(skipLoan("9999", "never matches")), candidate("5000012232", "REPRESENTATION"));
 
-        assertEquals(report(planned("1001")), report);
+        assertEquals(report(planned("5000012232")), report);
     }
 
     @Test
@@ -158,7 +152,7 @@ class EligibilityRunTest {
             asked.set(true);
             return Optional.of("refused");
         };
-        var unknown = candidate("1001", "NO_DD_MANDATE");
+        var unknown = candidate("5000012232", "NO_DD_MANDATE");
 
         var report = run(List.of(rule), unknown);
 
@@ -168,23 +162,23 @@ class EligibilityRunTest {
 
     @Test
     void plannedEntriesAreSavedWithTheCandidate() {
-        var candidate = candidate("1001", "REPRESENTATION");
+        var candidate = candidate("5000012232", "REPRESENTATION");
 
         run(candidate);
 
-        assertEquals(List.of(new InMemoryEntryStore.Saved(candidate, representationEntries("1001"))), store.saved());
+        assertEquals(List.of(new InMemoryEntryStore.Saved(candidate, entriesOf(REPRESENTATION, "5000012232", START))), store.saved());
     }
 
     @Test
     void aSkippedOrUnknownCandidateIsNotSaved() {
-        run(List.of(skipLoan("1001", "claim received")), candidate("1001", "REPRESENTATION"), candidate("1002", "NO_DD_MANDATE"));
+        run(List.of(skipLoan("5000012232", "payment arrangement in place")), candidate("5000012232", "REPRESENTATION"), candidate("5000012233", "NO_DD_MANDATE"));
 
         assertEquals(List.of(), store.saved());
     }
 
     @Test
     void aLoanAlreadyPlannedForTheSameAnchorDateIsSkippedAndNotPlannedAgain() {
-        var candidate = candidate("1001", "REPRESENTATION");
+        var candidate = candidate("5000012232", "REPRESENTATION");
         run(candidate);
 
         var report = run(candidate);
@@ -195,36 +189,33 @@ class EligibilityRunTest {
 
     @Test
     void aNewAnchorDateForTheSameLoanIsPlanned() {
-        run(candidate("1001", "REPRESENTATION"));
-        var later = new Candidate(loan("1001"), ANCHOR.plusDays(30), "AUTOMATED_UNPAIDS",
-                Map.of("context", "PL", "scenario", "REPRESENTATION"));
+        run(candidate("5000012232", "REPRESENTATION"));
+        var later = candidate("5000012232", START.plusDays(30), "REPRESENTATION");
 
         var report = run(later);
 
-        var expected = List.of(
-                new PlannedEntry(loan("1001"), "representation", new ScheduledCommunication(REP_1, LocalDate.of(2027, 1, 3))),
-                new PlannedEntry(loan("1001"), "representation", new ScheduledCommunication(REP_2, LocalDate.of(2027, 1, 10))));
+        var expected = entriesOf(REPRESENTATION, "5000012232", START.plusDays(30));
         assertEquals(report(new PlannedCandidate(later, expected)), report);
         assertEquals(2, store.saved().size());
     }
 
     @Test
     void theSameLoanTwiceInOneRunIsPlannedOnce() {
-        var candidate = candidate("1001", "REPRESENTATION");
+        var candidate = candidate("5000012232", "REPRESENTATION");
 
         var report = run(candidate, candidate);
 
-        assertEquals(report(planned("1001"), new SkippedCandidate(candidate, ALREADY_PLANNED)), report);
+        assertEquals(report(planned("5000012232"), new SkippedCandidate(candidate, ALREADY_PLANNED)), report);
     }
 
     @Test
     void aLoanAlreadyPlannedIsSkippedBeforeAnyRuleIsAsked() {
-        var candidate = candidate("1001", "REPRESENTATION");
+        var candidate = candidate("5000012232", "REPRESENTATION");
         run(candidate);
         var asked = new AtomicBoolean(false);
         EligibilityRule rule = c -> {
             asked.set(true);
-            return Optional.of("claim received");
+            return Optional.of("payment arrangement in place");
         };
 
         var report = run(List.of(rule), candidate);
@@ -235,30 +226,30 @@ class EligibilityRunTest {
 
     @Test
     void aLoanThatMeetsAnotherStrategyForTheSameAnchorDateFailsAndIsNotPlannedAgain() {
-        var representation = candidate("1001", "REPRESENTATION");
-        var technicalDefault = candidate("1001", "TECHNICAL_DEFAULT");
+        var representation = candidate("5000012232", "REPRESENTATION");
+        var technicalDefault = candidate("5000012232", "TECHNICAL_DEFAULT");
 
         var report = run(representation, technicalDefault);
 
-        assertEquals(report(new PlannedCandidate(representation, representationEntries("1001")),
+        assertEquals(report(new PlannedCandidate(representation, entriesOf(REPRESENTATION, "5000012232", START)),
                 new FailedCandidate(technicalDefault, new IllegalStateException(CONFLICT))), report);
         assertEquals(1, store.saved().size());
     }
 
     @Test
     void aLoanLosingTheRaceToASecondRunUnderTheSameStrategyIsSkipped() {
-        var candidate = candidate("1001", "REPRESENTATION");
+        var candidate = candidate("5000012232", "REPRESENTATION");
 
-        var report = runWithStoreThatLosesTheRaceTo("representation", candidate);
+        var report = runWithStoreThatLosesTheRaceTo("MP_NON_DIGI_REP", candidate);
 
         assertEquals(report(new SkippedCandidate(candidate, ALREADY_PLANNED)), report);
     }
 
     @Test
     void aLoanLosingTheRaceToASecondRunUnderAnotherStrategyFails() {
-        var candidate = candidate("1001", "TECHNICAL_DEFAULT");
+        var candidate = candidate("5000012232", "TECHNICAL_DEFAULT");
 
-        var report = runWithStoreThatLosesTheRaceTo("representation", candidate);
+        var report = runWithStoreThatLosesTheRaceTo("MP_NON_DIGI_REP", candidate);
 
         assertEquals(report(new FailedCandidate(candidate, new IllegalStateException(CONFLICT))), report);
     }
@@ -281,24 +272,24 @@ class EligibilityRunTest {
 
     @Test
     void aRuleThatThrowsFailsOnlyThatCandidateAndTheRunCarriesOn() {
-        var failing = candidate("1002", "REPRESENTATION");
+        var failing = candidate("5000012233", "REPRESENTATION");
         EligibilityRule broken = candidate -> {
-            if (candidate.loan().loanNumber().equals("1002")) {
+            if (candidate.loan().loanNumber().equals("5000012233")) {
                 throw new IllegalStateException("boom");
             }
             return Optional.empty();
         };
 
-        var report = run(List.of(broken), candidate("1001", "REPRESENTATION"), failing, candidate("1003", "REPRESENTATION"));
+        var report = run(List.of(broken), candidate("5000012232", "REPRESENTATION"), failing, candidate("5000012234", "REPRESENTATION"));
 
-        assertEquals(report(planned("1001"), new FailedCandidate(failing, new IllegalStateException("boom")),
-                planned("1003")), report);
+        assertEquals(report(planned("5000012232"), new FailedCandidate(failing, new IllegalStateException("boom")),
+                planned("5000012234")), report);
         assertEquals(2, store.saved().size());
     }
 
     @Test
     void aCandidateWhoseSaveFailsIsReportedAsFailedAndNotAsPlanned() {
-        var failing = candidate("1001", "REPRESENTATION");
+        var failing = candidate("5000012232", "REPRESENTATION");
         EntryStore brokenStore = new EntryStore() {
             @Override
             public Optional<String> plannedStrategy(Candidate candidate) {
