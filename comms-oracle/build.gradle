@@ -1,0 +1,11 @@
+// The Oracle side of the plans: the COMMS_ENTRY table and the PlanStore that writes it. Plain JDBC through a DataSource
+// (no Spring), so any job can use it; the Oracle driver is supplied by the application that runs it.
+dependencies {
+    api project(':comms-core')
+
+    // The store tests run against a real Oracle in a container, so they need Docker running.
+    testImplementation testFixtures(project(':comms-core'))   // the four real pathways
+    testImplementation 'org.testcontainers:testcontainers-oracle-free:2.0.5'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter:2.0.5'
+    testImplementation 'com.oracle.database.jdbc:ojdbc11:23.9.0.25.07'
+}
