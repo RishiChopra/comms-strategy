@@ -1,0 +1,20 @@
+// The arrears eligibility job: one launch (by Control-M) does one eligibility run and exits. Configuration and wiring only.
+// The Spring Boot version is springBootVersion in gradle.properties; the BOM supplies the versions of everything below.
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    implementation project(':comms-core')
+    implementation project(':comms-eligibility')
+    implementation project(':comms-spring')
+    implementation project(':comms-oracle')
+
+    implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc11:23.9.0.25.07'
+
+    testImplementation testFixtures(project(':comms-core'))   // the four real pathways and InMemoryPlanStore
+    testImplementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}

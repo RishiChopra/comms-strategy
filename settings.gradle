@@ -6,4 +6,4 @@ pluginManagement {
 
 rootProject.name = 'comms-strategy'
 include 'comms-core', 'comms-eligibility', 'comms-spring', 'comms-oracle'
-include 'comms-frontend'
+include 'comms-frontend', 'arrears-eligibility'
