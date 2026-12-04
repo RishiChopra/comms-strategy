@@ -15,35 +15,37 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Keeps plans in the {@code COMMS_ENTRY} table, for one process. A plan is saved in one transaction, and the table's
- * unique key decides "already planned": if another run saved a plan for the same loan and anchor date first, the insert
- * fails, nothing of this plan is kept, and the strategy the other run saved is reported.
+ * Keeps plans in the {@code COMMS_ENTRY} table, for one process and context (PL, CL). A plan is saved in one transaction,
+ * and the table's unique key decides "already planned": if another run saved a plan for the same loan and anchor date
+ * first, the insert fails, nothing of this plan is kept, and the strategy the other run saved is reported.
  */
 public class OraclePlanStore implements PlanStore {
 
     private static final String PLANNED_STRATEGY = """
             SELECT STRATEGY_NAME FROM COMMS_ENTRY
-            WHERE PROCESS_TYPE = ? AND LOAN_NUMBER = ? AND LOAN_SUFFIX = ? AND ANCHOR_DATE = ?
+            WHERE PROCESS_TYPE = ? AND CONTEXT = ? AND LOAN_NUMBER = ? AND LOAN_SUFFIX = ? AND ANCHOR_DATE = ?
             FETCH FIRST 1 ROWS ONLY""";
 
     private static final String INSERT = """
-            INSERT INTO COMMS_ENTRY (PROCESS_TYPE, LOAN_NUMBER, LOAN_SUFFIX, ANCHOR_DATE, ORIGIN, STRATEGY_NAME,
+            INSERT INTO COMMS_ENTRY (PROCESS_TYPE, CONTEXT, LOAN_NUMBER, LOAN_SUFFIX, ANCHOR_DATE, ORIGIN, STRATEGY_NAME,
                                      STEP_NUMBER, STEP_CODE, CHANNEL, TEMPLATE_KEY, DUE_DATE)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final ProcessType process;
+    private final String context;
 
-    public OraclePlanStore(JdbcTemplate jdbc, TransactionTemplate transactions, ProcessType process) {
+    public OraclePlanStore(JdbcTemplate jdbc, TransactionTemplate transactions, ProcessType process, String context) {
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.process = process;
+        this.context = context;
     }
 
     @Override
     public Optional<String> plannedStrategy(LoanReference loan, LocalDate anchorDate) {
-        return jdbc.queryForList(PLANNED_STRATEGY, String.class, process.name(), loan.loanNumber(), loan.loanSuffix(), anchorDate)
+        return jdbc.queryForList(PLANNED_STRATEGY, String.class, process.name(), context, loan.loanNumber(), loan.loanSuffix(), anchorDate)
                 .stream().findFirst();
     }
 
@@ -65,16 +67,17 @@ public class OraclePlanStore implements PlanStore {
                 PlannedEntry entry = entries.get(index);
                 var communication = entry.scheduled().communication();
                 statement.setString(1, process.name());
-                statement.setString(2, entry.loan().loanNumber());
-                statement.setString(3, entry.loan().loanSuffix());
-                statement.setObject(4, entry.anchorDate());
-                statement.setString(5, entry.origin());
-                statement.setString(6, entry.strategyName());
-                statement.setInt(7, index + 1);
-                statement.setString(8, communication.code());
-                statement.setString(9, communication.channel().name());
-                statement.setString(10, communication.template().isEmpty() ? null : communication.template());
-                statement.setObject(11, entry.scheduled().dueDate());
+                statement.setString(2, context);
+                statement.setString(3, entry.loan().loanNumber());
+                statement.setString(4, entry.loan().loanSuffix());
+                statement.setObject(5, entry.anchorDate());
+                statement.setString(6, entry.origin());
+                statement.setString(7, entry.strategyName());
+                statement.setInt(8, index + 1);
+                statement.setString(9, communication.code());
+                statement.setString(10, communication.channel().name());
+                statement.setString(11, communication.template().isEmpty() ? null : communication.template());
+                statement.setObject(12, entry.scheduled().dueDate());
             }
 
             @Override

@@ -19,7 +19,7 @@ class ArrearsEligibilityConfiguration {
 
     @Bean
     PlanStore planStore(JdbcTemplate jdbc, TransactionTemplate transactions) {
-        return new OraclePlanStore(jdbc, transactions, ProcessType.ARREARS);
+        return new OraclePlanStore(jdbc, transactions, ProcessType.ARREARS, "PL");
     }
 
     /** Supplies nothing until the arrears candidate query is added. */

@@ -88,6 +88,18 @@ class OraclePlanStoreTest {
     }
 
     @Test
+    void theSameLoanNumberInAnotherContextIsAnotherLoan() throws SQLException {
+        var cl = OracleDatabase.storeFor(ProcessType.ARREARS, "CL");
+        var entries = entriesOf(LOAN, REPRESENTATION, ANCHOR);
+        arrears.save(entries);
+
+        assertEquals(Optional.empty(), cl.plannedStrategy(LOAN, ANCHOR));
+        assertEquals(new SaveResult.Saved(), cl.save(entries));
+        assertEquals(rowsOf(ProcessType.ARREARS, "PL", entries), rows("WHERE CONTEXT = 'PL'"));
+        assertEquals(rowsOf(ProcessType.ARREARS, "CL", entries), rows("WHERE CONTEXT = 'CL'"));
+    }
+
+    @Test
     void aDatabaseFailureOtherThanAlreadyPlannedIsReported() throws SQLException {
         try (Connection connection = OracleDatabase.dataSource().getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("ALTER TABLE COMMS_ENTRY RENAME TO COMMS_ENTRY_AWAY");

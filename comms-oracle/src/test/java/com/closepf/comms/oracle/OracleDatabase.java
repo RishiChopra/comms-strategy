@@ -56,7 +56,12 @@ final class OracleDatabase {
     }
 
     static OraclePlanStore storeFor(ProcessType process) {
-        return new OraclePlanStore(new JdbcTemplate(DATA_SOURCE), new TransactionTemplate(new DataSourceTransactionManager(DATA_SOURCE)), process);
+        return storeFor(process, "PL");
+    }
+
+    static OraclePlanStore storeFor(ProcessType process, String context) {
+        return new OraclePlanStore(new JdbcTemplate(DATA_SOURCE), new TransactionTemplate(new DataSourceTransactionManager(DATA_SOURCE)),
+                process, context);
     }
 
     static void emptyTheTable() throws SQLException {
@@ -70,7 +75,7 @@ final class OracleDatabase {
         List<String> rows = new ArrayList<>();
         try (Connection connection = DATA_SOURCE.getConnection();
              Statement statement = connection.createStatement();
-             var result = statement.executeQuery("SELECT PROCESS_TYPE || '|' || LOAN_NUMBER || '|' || STRATEGY_NAME || '|' || STEP_CODE || '|' || CHANNEL"
+             var result = statement.executeQuery("SELECT PROCESS_TYPE || '|' || CONTEXT || '|' || LOAN_NUMBER || '|' || STRATEGY_NAME || '|' || STEP_CODE || '|' || CHANNEL"
                      + " || '|' || NVL(TEMPLATE_KEY, '-') || '|' || TO_CHAR(DUE_DATE, 'YYYY-MM-DD') || '|' || STATUS"
                      + " FROM COMMS_ENTRY " + where + " ORDER BY LOAN_NUMBER, STEP_NUMBER")) {
             while (result.next()) {
@@ -89,8 +94,12 @@ final class OracleDatabase {
 
     /** The rows that saving these entries (loans in ascending order, each in plan order) should leave, as {@link #rows} shows them. */
     static List<String> rowsOf(ProcessType process, List<PlannedEntry> entries) {
+        return rowsOf(process, "PL", entries);
+    }
+
+    static List<String> rowsOf(ProcessType process, String context, List<PlannedEntry> entries) {
         return entries.stream()
-                .map(e -> process + "|" + e.loan().loanNumber() + "|" + e.strategyName() + "|" + e.scheduled().communication().code()
+                .map(e -> process + "|" + context + "|" + e.loan().loanNumber() + "|" + e.strategyName() + "|" + e.scheduled().communication().code()
                         + "|" + e.scheduled().communication().channel()
                         + "|" + (e.scheduled().communication().template().isEmpty() ? "-" : e.scheduled().communication().template())
                         + "|" + e.scheduled().dueDate() + "|PLANNED")
