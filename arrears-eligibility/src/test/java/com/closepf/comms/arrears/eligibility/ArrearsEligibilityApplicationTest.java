@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.closepf.comms.oracle.OraclePlanStore;
+import com.closepf.comms.persistence.PlanStore;
 import com.closepf.comms.strategy.Pathways;
 import com.closepf.comms.strategy.StrategyBook;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-/** Starts the whole job. No database is needed: there are no candidates yet, so no store is called. */
+/** Starts the whole job. No database is needed: there are no candidates yet, so the store is never called. */
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(properties = "spring.datasource.url=jdbc:oracle:thin:@//localhost:1521/FREEPDB1")
 class ArrearsEligibilityApplicationTest {
@@ -23,13 +24,13 @@ class ArrearsEligibilityApplicationTest {
     private StrategyBook strategyBook;
 
     @Autowired
-    private PlanStores planStores;
+    private PlanStore planStore;
 
     @Test
-    void startsWithTheFourPathwaysAndOracleStoresAndRunsPlOnce(CapturedOutput output) {
+    void startsWithTheFourPathwaysAndTheOracleStoreAndRunsOnce(CapturedOutput output) {
         assertEquals(Pathways.BOOK, strategyBook);
-        assertInstanceOf(OraclePlanStore.class, planStores.forContext("PL"));
+        assertInstanceOf(OraclePlanStore.class, planStore);
         assertTrue(output.getOut().contains(
-                "Arrears eligibility run for PL: 0 candidates: 0 planned (0 communications), 0 skipped, 0 without a strategy, 0 failed"));
+                "Arrears eligibility run: 0 candidates: 0 planned (0 communications), 0 skipped, 0 without a strategy, 0 failed"));
     }
 }
