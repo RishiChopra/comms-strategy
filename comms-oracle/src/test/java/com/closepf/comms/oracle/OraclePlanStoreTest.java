@@ -24,6 +24,10 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.oracle.OracleContainer;
 
 /** Runs the store against a real Oracle in a container (Docker must be running), with the real {@code comms-entry.sql}. */
@@ -61,7 +65,11 @@ class OraclePlanStoreTest {
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("DELETE FROM COMMS_ENTRY");
         }
-        arrears = new OraclePlanStore(dataSource, ProcessType.ARREARS);
+        arrears = storeFor(ProcessType.ARREARS);
+    }
+
+    private static OraclePlanStore storeFor(ProcessType process) {
+        return new OraclePlanStore(new JdbcTemplate(dataSource), new TransactionTemplate(new DataSourceTransactionManager(dataSource)), process);
     }
 
     private static String ddl() throws IOException {
@@ -142,7 +150,7 @@ class OraclePlanStoreTest {
 
     @Test
     void eachProcessKeepsItsOwnPlans() throws SQLException {
-        var shortfall = new OraclePlanStore(dataSource, ProcessType.SHORTFALL);
+        var shortfall = storeFor(ProcessType.SHORTFALL);
         arrears.save(entries(LOAN, REPRESENTATION, ANCHOR));
 
         assertEquals(Optional.empty(), shortfall.plannedStrategy(LOAN, ANCHOR));
@@ -155,16 +163,10 @@ class OraclePlanStoreTest {
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("ALTER TABLE COMMS_ENTRY RENAME TO COMMS_ENTRY_AWAY");
             try {
-                assertThrows(PlanStoreException.class, () -> arrears.save(entries(LOAN, REPRESENTATION, ANCHOR)));
+                assertThrows(DataAccessException.class, () -> arrears.save(entries(LOAN, REPRESENTATION, ANCHOR)));
             } finally {
                 statement.execute("ALTER TABLE COMMS_ENTRY_AWAY RENAME TO COMMS_ENTRY");
             }
         }
-    }
-
-    @Test
-    void aStoreNeedsADataSourceAndAProcess() {
-        assertThrows(IllegalArgumentException.class, () -> new OraclePlanStore(null, ProcessType.ARREARS));
-        assertThrows(IllegalArgumentException.class, () -> new OraclePlanStore(dataSource, null));
     }
 }

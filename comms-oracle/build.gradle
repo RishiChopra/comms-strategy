@@ -1,11 +1,14 @@
-// The Oracle side of the plans: the COMMS_ENTRY table and the PlanStore that writes it. Plain JDBC through a DataSource
-// (no Spring), so any job can use it; the Oracle driver is supplied by the application that runs it.
+// The Oracle side of the plans: the COMMS_ENTRY table and the PlanStore that writes it, on Spring JDBC. The Oracle driver
+// is supplied by the application that runs it. The Spring Boot version is springBootVersion in gradle.properties.
 dependencies {
     api project(':comms-core')
+
+    api platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    api 'org.springframework:spring-jdbc'   // JdbcTemplate and TransactionTemplate are in the store's constructor
 
     // The store tests run against a real Oracle in a container, so they need Docker running.
     testImplementation testFixtures(project(':comms-core'))   // the four real pathways
     testImplementation 'org.testcontainers:testcontainers-oracle-free:2.0.5'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter:2.0.5'
-    testImplementation 'com.oracle.database.jdbc:ojdbc11:23.9.0.25.07'
+    testImplementation 'com.oracle.database.jdbc:ojdbc11:23.26.3.0.0'
 }
