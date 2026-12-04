@@ -8,7 +8,7 @@ dependencies {
 
     // The store tests run against a real Oracle in a container, so they need Docker running.
     testImplementation testFixtures(project(':comms-core'))   // the four real pathways
+    testImplementation project(':comms-eligibility')          // the whole flow is run against Oracle
     testImplementation 'org.testcontainers:testcontainers-oracle-free:2.0.5'
-    testImplementation 'org.testcontainers:testcontainers-junit-jupiter:2.0.5'
-    testImplementation 'com.oracle.database.jdbc:ojdbc11:23.26.3.0.0'
+    testImplementation 'com.oracle.database.jdbc:ojdbc11:23.9.0.25.07'
 }
