@@ -7,11 +7,21 @@
 <main class="page">
     <h1 class="page-title">Simulation</h1>
     <p class="page-intro">
-        Try the strategies on invented loans. Run uses the real eligibility run, in memory only: nothing is saved and no
-        real loan is touched.
+        Try the strategies on invented loans, and optionally a trial strategy of your own. Run uses the real eligibility
+        run, in memory only: nothing is saved, no real loan is touched, and the configured strategies are never changed.
     </p>
 
     <form id="loan-form" th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
+        <sl:card class="simulation-section">
+            <sl:card-content>
+                <details class="trial">
+                    <summary>Trial strategy (optional)</summary>
+                    <p class="muted">Leave it empty to run the configured strategies only; otherwise it joins them for this run, so loans that match none can be caught by it.</p>
+                    <div id="trial-list" th:replace="~{simulation :: trial}"></div>
+                </details>
+            </sl:card-content>
+        </sl:card>
+
         <sl:card class="simulation-section">
             <sl:card-header>
                 <sl:card-title level="2">Loans</sl:card-title>
@@ -28,6 +38,82 @@
 
     <div id="result" class="simulation-section"></div>
 </main>
+
+<!-- The trial strategy form with its preview. Add and Remove post the whole form and put the redrawn part in its place;
+     a change to any field redraws only the preview -->
+<div id="trial-list" th:fragment="trial" th:attr="hx-post=@{/simulation/trial/preview}"
+     hx-trigger="change" hx-target="#trial-preview" hx-swap="outerHTML">
+    <sl:table>
+        <thead>
+        <tr>
+            <th>Strategy name</th>
+            <th style="width: 6rem">Context</th>
+            <th style="width: 16rem">Scenario</th>
+            <th style="width: 11rem">Customer type</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td><sl:input name="name" th:value="${trial.name}" aria-label="Strategy name" placeholder="MP_NO_DD_MANDATE"/></td>
+            <td><sl:input name="context" th:value="${trial.context}" aria-label="Context" placeholder="PL"/></td>
+            <td><sl:input name="scenario" th:value="${trial.scenario}" aria-label="Scenario" placeholder="SOMETHING_NEW"/></td>
+            <td><sl:input name="customerType" th:value="${trial.customerType}" aria-label="Customer type" placeholder="DIGITAL"/></td>
+        </tr>
+        </tbody>
+    </sl:table>
+    <sl:table class="simulation-section">
+        <thead>
+        <tr>
+            <th style="width: 16rem">Code</th>
+            <th style="width: 11rem">Channel</th>
+            <th style="width: 6rem">Day</th>
+            <th>Template</th>
+            <th style="width: 3rem" aria-label="Remove"></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="step, row : ${trial.steps}">
+            <td><sl:input th:name="|steps[${row.index}].code|" th:value="${step.code}" aria-label="Communication code" placeholder="MP_NO_DD_MANDATE_01"/></td>
+            <td>
+                <select class="channel" th:name="|steps[${row.index}].channel|" aria-label="Channel">
+                    <option value="">Channel</option>
+                    <option th:each="channel : ${T(com.closepf.comms.strategy.Channel).values()}" th:value="${channel.name()}"
+                            th:text="${channel.name()}" th:selected="${channel.name() == step.channel}">EMAIL</option>
+                </select>
+            </td>
+            <td><sl:input th:name="|steps[${row.index}].day|" th:value="${step.day}" aria-label="Day" placeholder="0"/></td>
+            <td><sl:input th:name="|steps[${row.index}].template|" th:value="${step.template}" aria-label="Template" placeholder="required for POSTAL and EMAIL"/></td>
+            <td data-align="end">
+                <sl:button variant="ghost" size="icon-sm" aria-label="Remove communication" hx-include="#loan-form"
+                           hx-target="#trial-list" hx-swap="outerHTML" th:hx-post="@{/simulation/trial/steps/remove(index=${row.index})}">
+                    <sl:icon name="x"/>
+                </sl:button>
+            </td>
+        </tr>
+        </tbody>
+    </sl:table>
+    <div style="margin-top: 0.75rem">
+        <sl:button variant="outline" size="sm" hx-include="#loan-form" hx-target="#trial-list" hx-swap="outerHTML"
+                   th:hx-post="@{/simulation/trial/steps/add}">
+            <sl:icon name="plus"/> Add communication
+        </sl:button>
+    </div>
+    <div id="trial-preview" class="simulation-section" th:replace="~{simulation :: preview}"></div>
+</div>
+
+<!-- How the trial strategy would look on the Strategies page, or what is still missing before it can be tried -->
+<div id="trial-preview" class="simulation-section" th:fragment="preview">
+    <th:block th:if="${!trialProblems.isEmpty()}">
+        <p class="muted">Not ready to try yet:</p>
+        <ul class="problems">
+            <li th:each="problem : ${trialProblems}" th:text="${problem}">scenario is required</li>
+        </ul>
+    </th:block>
+    <th:block th:if="${trialCard != null}">
+        <p class="muted">Preview, as it would appear on the Strategies page:</p>
+        <th:block th:replace="~{strategies :: strategyCard(${trialCard})}"></th:block>
+    </th:block>
+</div>
 
 <!-- The loan table. Add and Remove post the whole form and put the redrawn table in its place -->
 <div id="loan-list" th:fragment="loans">

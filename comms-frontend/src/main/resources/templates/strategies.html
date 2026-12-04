@@ -13,48 +13,53 @@
 
     <div class="strategy-grid">
         <th:block th:each="card : ${cards}">
-            <sl:card>
-                <sl:card-header>
-                    <sl:card-title level="2" th:text="${card.name}">strategy-name</sl:card-title>
-                    <sl:card-description>Applies to loans where</sl:card-description>
-                </sl:card-header>
-                <sl:card-content>
-                    <div class="badges">
-                        <th:block th:each="condition : ${card.conditions}">
-                            <sl:badge variant="outline" th:text="${condition.attribute + ': ' + condition.value}">scenario: REPRESENTATION</sl:badge>
-                        </th:block>
-                    </div>
-
-                    <div class="timeline">
-                        <div class="timeline-step" th:each="step : ${card.steps}"
-                             th:style="'left:' + ${step.offsetPercent} + '%'">
-                            <div class="timeline-dot"></div>
-                            <div class="timeline-label" th:text="'Day ' + ${step.day}">Day 3</div>
-                        </div>
-                    </div>
-
-                    <sl:table class="simulation-section">
-                        <thead>
-                        <tr>
-                            <th style="width: 5rem">Day</th>
-                            <th style="width: 5rem">Code</th>
-                            <th style="width: 8rem">Channel</th>
-                            <th>Template</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="step : ${card.steps}">
-                            <td th:text="${step.day}">3</td>
-                            <td th:text="${step.code}">REP-1</td>
-                            <td th:text="${step.channel}">POSTAL</td>
-                            <td th:text="${step.template.isEmpty() ? '-' : step.template}">CBP-AR-E-MP</td>
-                        </tr>
-                        </tbody>
-                    </sl:table>
-                </sl:card-content>
-            </sl:card>
+            <th:block th:replace="~{strategies :: strategyCard(${card})}"></th:block>
         </th:block>
     </div>
 </main>
+
+<!-- One strategy: its name, when it applies, and its communications. Shared with the simulation page's preview -->
+<th:block th:fragment="strategyCard(card)">
+<sl:card>
+    <sl:card-header>
+        <sl:card-title level="2" th:text="${card.name}">strategy-name</sl:card-title>
+        <sl:card-description>Applies to loans where</sl:card-description>
+    </sl:card-header>
+    <sl:card-content>
+        <div class="badges">
+            <th:block th:each="condition : ${card.conditions}">
+                <sl:badge variant="outline" th:text="${condition.attribute + ': ' + condition.value}">scenario: REPRESENTATION</sl:badge>
+            </th:block>
+        </div>
+
+        <div class="timeline">
+            <div class="timeline-step" th:each="step : ${card.steps}"
+                 th:style="'left:' + ${step.offsetPercent} + '%'">
+                <div class="timeline-dot"></div>
+                <div class="timeline-label" th:text="'Day ' + ${step.day}">Day 3</div>
+            </div>
+        </div>
+
+        <sl:table class="simulation-section">
+            <thead>
+            <tr>
+                <th style="width: 5rem">Day</th>
+                <th style="width: 5rem">Code</th>
+                <th style="width: 8rem">Channel</th>
+                <th>Template</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="step : ${card.steps}">
+                <td th:text="${step.day}">3</td>
+                <td th:text="${step.code}">REP-1</td>
+                <td th:text="${step.channel}">POSTAL</td>
+                <td th:text="${step.template.isEmpty() ? '-' : step.template}">CBP-AR-E-MP</td>
+            </tr>
+            </tbody>
+        </sl:table>
+    </sl:card-content>
+</sl:card>
+</th:block>
 </body>
 </html>
