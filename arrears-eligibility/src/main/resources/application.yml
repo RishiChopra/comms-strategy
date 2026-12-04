@@ -1,6 +1,10 @@
+arrears:
+  active-contexts: PL   # the contexts one launch runs, in this order
+
 spring:
   application:
     name: arrears-eligibility
   config:
     import: classpath:communications.yml   # the shared strategies (comms-spring)
-  # The environment supplies the database: SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
+  # spring.datasource is the comms database, which holds COMMS_ENTRY. The environment supplies it:
+  # SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
