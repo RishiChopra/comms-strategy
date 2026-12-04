@@ -5,12 +5,15 @@ import com.closepf.comms.strategy.StrategyBook;
 import java.util.List;
 
 /** Finds the strategy for a candidate, then plans every communication in its sequence, dated from the anchor date. */
-public record Planner(StrategyBook book) {
+public class Planner {
 
-    public Planner {
+    private final StrategyBook book;
+
+    public Planner(StrategyBook book) {
         if (book == null) {
             throw new IllegalArgumentException("A planner needs a strategy book");
         }
+        this.book = book;
     }
 
     /** @throws com.closepf.comms.strategy.NoApplicableStrategyException when no strategy fits the candidate */
