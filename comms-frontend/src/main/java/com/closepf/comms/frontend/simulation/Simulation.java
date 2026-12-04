@@ -11,7 +11,6 @@ import com.closepf.comms.plan.Candidate;
 import com.closepf.comms.plan.PlannedEntry;
 import com.closepf.comms.plan.Planner;
 import com.closepf.comms.strategy.StrategyBook;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.TreeMap;
 
@@ -25,21 +24,18 @@ public record Simulation(List<EligibilityRule> rules) {
         rules = List.copyOf(rules);
     }
 
-    /**
-     * Uses the strategies it is given, so the presenter's edited strategies can be tried without changing the configuration.
-     * {@code today} only decides which planned steps are marked overdue; planning itself never looks at it.
-     */
-    public SimulationResult run(StrategyBook book, List<Candidate> candidates, LocalDate today) {
+    /** Uses the strategies it is given, so other strategies can be tried without changing the configuration. */
+    public SimulationResult run(StrategyBook book, List<Candidate> candidates) {
         var run = new EligibilityRun(candidates::stream, new Planner(book), rules, new SimulationPlanStore());
-        return new SimulationResult(run.run().outcomes().stream().map(outcome -> rowOf(outcome, today)).toList());
+        return new SimulationResult(run.run().outcomes().stream().map(Simulation::rowOf).toList());
     }
 
-    private static ResultRow rowOf(CandidateOutcome outcome, LocalDate today) {
+    private static ResultRow rowOf(CandidateOutcome outcome) {
         Candidate candidate = outcome.candidate();
         String loan = candidate.loan().loanNumber() + "/" + candidate.loan().loanSuffix();
         return switch (outcome) {
             case PlannedCandidate planned -> new ResultRow(loan, candidate.anchorDate(), candidate.origin(), OutcomeKind.PLANNED,
-                    planned.entries().getFirst().strategyName(), stepsOf(planned.entries(), today));
+                    planned.entries().getFirst().strategyName(), stepsOf(planned.entries()));
             case SkippedCandidate skipped -> new ResultRow(loan, candidate.anchorDate(), candidate.origin(), OutcomeKind.SKIPPED,
                     skipped.reason(), List.of());
             case NoStrategyCandidate ignored -> new ResultRow(loan, candidate.anchorDate(), candidate.origin(), OutcomeKind.NO_STRATEGY,
@@ -49,10 +45,10 @@ public record Simulation(List<EligibilityRule> rules) {
         };
     }
 
-    private static List<PlannedStep> stepsOf(List<PlannedEntry> entries, LocalDate today) {
+    private static List<PlannedStep> stepsOf(List<PlannedEntry> entries) {
         return entries.stream()
                 .map(entry -> new PlannedStep(entry.scheduled().communication().code(), entry.scheduled().communication().channel(),
-                        entry.scheduled().dueDate(), entry.scheduled().dueDate().isBefore(today)))
+                        entry.scheduled().dueDate()))
                 .toList();
     }
 }

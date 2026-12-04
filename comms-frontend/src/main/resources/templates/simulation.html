@@ -8,8 +8,7 @@
     <h1 class="page-title">Simulation</h1>
     <p class="page-intro">
         Try the strategies on invented loans. Run uses the real eligibility run, in memory only: nothing is saved and no
-        real loan is touched. Today is <strong th:text="${#temporals.format(today, 'dd MMM yyyy')}">02 Dec 2026</strong>;
-        a communication is overdue when its due date is before today.
+        real loan is touched.
     </p>
 
     <form id="loan-form" th:attr="hx-post=@{/simulation/run}" hx-target="#result" hx-swap="innerHTML">
@@ -104,9 +103,9 @@
             <sl:table>
                 <thead>
                 <tr>
-                    <th>Loan</th>
-                    <th>Anchor date</th>
-                    <th>Outcome</th>
+                    <th style="width: 7rem">Loan</th>
+                    <th style="width: 9rem">Anchor date</th>
+                    <th style="width: 9rem">Outcome</th>
                     <th>Detail</th>
                     <th>Communications</th>
                 </tr>
@@ -116,14 +115,23 @@
                     <td th:text="${row.loan}">1001/01</td>
                     <td th:text="${#temporals.format(row.anchorDate, 'dd MMM yyyy')}">25 Nov 2026</td>
                     <td><sl:badge th:variant="${row.kind.badgeVariant}" th:text="${row.kind.label}">Planned</sl:badge></td>
-                    <td class="muted" th:text="${row.detail}">pl-representation</td>
+                    <td><div class="muted detail" th:text="${row.detail}">pl-representation</div></td>
                     <td>
-                        <div class="step-list">
-                            <div class="step" th:each="step : ${row.steps}">
-                                <span th:text="${step.code + ' ' + step.channel + ' ' + #temporals.format(step.dueDate, 'dd MMM yyyy')}">REP-1 POSTAL 28 Nov 2026</span>
-                                <sl:badge variant="destructive" th:if="${step.overdue}">overdue</sl:badge>
-                            </div>
-                        </div>
+                        <details open th:if="${!row.steps.isEmpty()}">
+                            <summary th:text="${row.steps.size() + ' communications'}">12 communications</summary>
+                            <table class="steps">
+                                <thead>
+                                <tr><th>Code</th><th>Channel</th><th>Due</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="step : ${row.steps}">
+                                    <td th:text="${step.code}">MP_DIGI_REP_01</td>
+                                    <td><sl:badge variant="outline" th:text="${step.channel}">POSTAL</sl:badge></td>
+                                    <td th:text="${#temporals.format(step.dueDate, 'EEE dd MMM yyyy')}">Tue 01 Dec 2026</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </details>
                     </td>
                 </tr>
                 </tbody>

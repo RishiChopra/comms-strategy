@@ -4,8 +4,6 @@ import com.closepf.comms.frontend.config.FrontendSettings;
 import com.closepf.comms.frontend.simulation.LoanForm;
 import com.closepf.comms.frontend.simulation.Simulation;
 import com.closepf.comms.strategy.StrategyBook;
-import java.time.Clock;
-import java.time.LocalDate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,19 +21,16 @@ class SimulationController {
     private final Simulation simulation;
     private final StrategyBook book;
     private final FrontendSettings settings;
-    private final Clock clock;
 
-    SimulationController(Simulation simulation, StrategyBook book, FrontendSettings settings, Clock clock) {
+    SimulationController(Simulation simulation, StrategyBook book, FrontendSettings settings) {
         this.simulation = simulation;
         this.book = book;
         this.settings = settings;
-        this.clock = clock;
     }
 
     @GetMapping("/simulation")
     String page(Model model) {
         model.addAttribute("loanForm", LoanForm.from(settings.sampleLoans()));
-        model.addAttribute("today", LocalDate.now(clock));
         return "simulation";
     }
 
@@ -58,7 +53,7 @@ class SimulationController {
             model.addAttribute("problems", loanForm.problems());
             return "simulation :: problems";
         }
-        model.addAttribute("result", simulation.run(book, loanForm.candidates(), LocalDate.now(clock)));
+        model.addAttribute("result", simulation.run(book, loanForm.candidates()));
         return "simulation :: result";
     }
 }

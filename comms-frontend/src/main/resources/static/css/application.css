@@ -24,8 +24,15 @@
 /* Simulation page */
 .simulation-section { margin-top: 1.5rem; }
 .summary { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-.step-list { display: flex; flex-direction: column; gap: 0.25rem; }
-.step { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+details summary { cursor: pointer; font-size: 0.875rem; }
+/* A long detail wraps instead of widening its column, so the communications table sits next to it. */
+.detail { max-width: 18rem; overflow-wrap: anywhere; }
+#result td { vertical-align: top; }
+#result .steps { margin-top: 0.5rem; border-collapse: collapse; font-size: 0.8125rem; white-space: nowrap; }
+#result .steps th { text-align: left; font-weight: 500; color: var(--muted-foreground); padding: 0.125rem 2rem 0.25rem 0; height: auto; }
+/* The row's hover grey belongs to the outer row only; the inner table must not paint its own. */
+#result .steps tr, #result .steps td { background: transparent !important; }
+#result .steps td { text-align: left; padding: 0.125rem 2rem 0.125rem 0; border-top: 1px solid var(--border); }
 .muted { color: var(--muted-foreground); }
 
 .problems { margin: 0.5rem 0 0 1.25rem; list-style: disc; }
